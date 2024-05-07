@@ -8,6 +8,7 @@ from scipy.signal import get_window
 import matplotlib.pylab as plt
 import config as cfg
 from torch import Tensor
+from utils.seaAttention import Sea_Attention
 
 
 ############################################################################
@@ -1501,7 +1502,7 @@ class HighOrderBlock(nn.Module):
         super(HighOrderBlock, self).__init__()
         self.kd1 = kd1
         self.cd1 = cd1
-        self.d_feat = d_feat
+        self.d_feat = d_feat    # d_feat是 通道 * 4 (c * f_num)
         self.dilations = dilations
         self.p = p
         self.fft_num = fft_num

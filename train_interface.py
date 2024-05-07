@@ -168,9 +168,9 @@ else:  # First learning
 
     # Set a log file to store progress.
     dir_to_save = cfg.job_dir + cfg.expr_num + '_%d.%d' % (time.localtime().tm_mon, time.localtime().tm_mday) + \
-                  '_%s' % cfg.model +"2"
+                  '_%s' % cfg.model
     dir_to_logs = cfg.logs_dir + cfg.expr_num + '_%d.%d' % (time.localtime().tm_mon, time.localtime().tm_mday) \
-                  + '_%s' % cfg.model+"2"
+                  + '_%s' % cfg.model
 # make the file directory
 if not os.path.exists(dir_to_save):
     os.mkdir(dir_to_save)
@@ -289,7 +289,7 @@ else:
                     break
             else:
                 val_no_impv = 0
-        if epoch >= 50:
+        if epoch >= 30 or epoch <= 80:
             torch.save({
                 'model': model.state_dict(),
                 'optimizer': optimizer.state_dict(),

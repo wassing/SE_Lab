@@ -698,7 +698,7 @@ class TaylorSENet(nn.Module):
                  dilations: list = [1, 2, 5, 9],
                  p: int = 1,
                  fft_num: int = cfg.fft_len,    # 改,现在是320
-                 order_num: int = 2,    # 原文是3
+                 order_num: int = 1,    # 原文是3
                  intra_connect: str = "cat",
                  inter_connect: str = "add",
                  norm_type: str = "cLN",
