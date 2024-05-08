@@ -1520,20 +1520,17 @@ class HighOrderBlock(nn.Module):
         self.tcms = nn.ModuleList(tcm_list)
         self.real_resi, self.imag_resi = nn.Conv1d(d_feat, fft_num // 2 + 1, 1), nn.Conv1d(d_feat, fft_num // 2 + 1, 1)
 
-    def forward(self, en_x: Tensor, pre_x: Tensor) -> Tensor:   # feature, zero_term
+    def forward(self, en_x: Tensor) -> Tensor:   # feature, zero_term
         """
         :param en_x:  (B, C, T)代表feature_head
         :param pre_x: (B, 2, T, F)是输出
         :return:  (B, 2, T, F)
         """
-        # assert en_x.dim() == 3 and pre_x.dim() == 4, 'dimension is mismatched'
-        # fuse the features
-        b_size, _, seq_len, freq_num = pre_x.shape
-        x1 = pre_x.transpose(-2, -1).contiguous().view(b_size, -1, seq_len)
-        x = torch.cat((en_x, x1), dim=1)      # 拼接的是特征和零阶输出,没有特征是514=257*2
-        # in conv
-        x = self.in_conv(x)     # 改回去得改这里
-        # STCMs
+        # b_size, _, seq_len, freq_num = pre_x.shape
+        # x1 = pre_x.transpose(-2, -1).contiguous().view(b_size, -1, seq_len)
+        # x = torch.cat((en_x, x1), dim=1)      # 拼接的是特征和零阶输出,没有特征是514=257*2
+        # x = self.in_conv(x)     # 改回去得改这里
+        x = en_x
         for i in range(self.p):
             x = self.tcms[i](x)
         # generate real and imaginary parts

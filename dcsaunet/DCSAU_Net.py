@@ -2,9 +2,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torch
 from dcsaunet.encoder import CSA
-from tools_for_model import TCMList
+from tools_for_model import TCMList, HighOrderBlock
 from tools_for_model import NormSwitch
 from tools_for_model import GateConv2d, GateConvTranspose2d
+import config as cfg
 
 
 csa_block = CSA()
@@ -118,6 +119,7 @@ class Model(nn.Module):
         self.up3 = csa_block.layer7
         self.up4 = csa_block.layer8
         self.is_encoder_share = is_encoder_share
+        self.highOrder = HighOrderBlock(5, 64, 256, [1, 2, 5, 9], 1, cfg.fft_len, False, 'cLN')
         tcm_list = []
         for i in range(2):
             tcm_list.append(TCMList(5, 64, 256, [1, 2, 5, 9], False, 'cLN'))
@@ -170,4 +172,6 @@ class Model(nn.Module):
         x18 = torch.cat([x17, x3], dim=1)
         x19 = self.out_conv(x18)
 
-        return x19.squeeze(dim=1), feature_head
+        update_term = self.highOrder(feature_head)
+
+        return x19.squeeze(dim=1), feature_head, update_term
