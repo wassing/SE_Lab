@@ -2,10 +2,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torch
 from dcsaunet.encoder import CSA
-from tools_for_model import TCMList, HighOrderBlock
+from tools_for_model import TCMList, HighOrderBlock, SqueezedTCM
 from tools_for_model import NormSwitch
 from tools_for_model import GateConv2d, GateConvTranspose2d
 import config as cfg
+from utils.seaAttention import Sea_Attention
 
 
 csa_block = CSA()
@@ -119,11 +120,12 @@ class Model(nn.Module):
         self.up3 = csa_block.layer7
         self.up4 = csa_block.layer8
         self.is_encoder_share = is_encoder_share
-        self.highOrder = HighOrderBlock(5, 64, 256, [1, 2, 5, 9], 1, cfg.fft_len, False, 'cLN')
         tcm_list = []
-        for i in range(2):
-            tcm_list.append(TCMList(5, 64, 256, [1, 2, 5, 9], False, 'cLN'))
-        self.tcms = nn.ModuleList(tcm_list)
+        self.dilations = [1, 2, 5, 9]
+        for i in range(len(self.dilations)):
+            tcm_list.append(SqueezedTCM(5, 64, dilation=self.dilations[i], d_feat=256, is_causal=False,
+                                        norm_type='cLN'))
+        self.tcm_list = nn.ModuleList(tcm_list)
 
     def forward(self, x):
         if x.dim() == 3:
@@ -145,14 +147,16 @@ class Model(nn.Module):
         x9_lastconv = self.last_conv_en(x9)
         b_size, c, seq_len, freq_num = x9_lastconv.shape
         x9_t = x9_lastconv.transpose(-2, -1).contiguous()
+        # feature_att = self.sea(x9_t)
+        # feature_head = feature_att.view(b_size, c, freq_num, seq_len)
         x9_t = x9_t.view(b_size, c * freq_num, seq_len)
         feature_head = x9_t
 
         if not self.is_encoder_share:
             return feature_head
 
-        for i in range(2):
-            x9_t = self.tcms[i](x9_t)
+        for i in range(len(self.dilations)):
+            x9_t = self.tcm_list[i](x9_t)
         x9_t = x9_t.view(b_size, c, freq_num, seq_len)
         x9_t = x9_t.transpose(-2, -1).contiguous()
         ################################################
@@ -172,6 +176,4 @@ class Model(nn.Module):
         x18 = torch.cat([x17, x3], dim=1)
         x19 = self.out_conv(x18)
 
-        update_term = self.highOrder(feature_head)
-
-        return x19.squeeze(dim=1), feature_head, update_term
+        return x19.squeeze(dim=1), feature_head

@@ -53,14 +53,14 @@ class Bottleneck(nn.Module):
         self.downsample = downsample
         self.dilation = dilation
         self.stride = stride
-        self.ema = EMA(planes * 4)
+        self.ema = EMA(inplanes)
         # self.dp = nn.Dropout(0.1)
 
     def forward(self, x):
         residual = x
 
         # x = self.seaAttention(x)
-        # x = self.ema(x)
+        x = self.ema(x)
         out = self.conv1(x)
         # out = self.dp(out)
         out = self.bn1(out)
@@ -75,7 +75,6 @@ class Bottleneck(nn.Module):
         out = self.conv3(out)
         # out = self.dp(out)
         out = self.bn3(out)
-        out = self.ema(out)
 
         if self.downsample is not None:     # 控制通道数变化的，开始是128后面通道变化都是由此控制
             residual = self.downsample(x)

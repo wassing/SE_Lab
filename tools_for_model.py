@@ -8,7 +8,7 @@ from scipy.signal import get_window
 import matplotlib.pylab as plt
 import config as cfg
 from torch import Tensor
-from utils.seaAttention import Sea_Attention
+from utils.seaAttention import Block
 
 
 ############################################################################
@@ -1520,17 +1520,16 @@ class HighOrderBlock(nn.Module):
         self.tcms = nn.ModuleList(tcm_list)
         self.real_resi, self.imag_resi = nn.Conv1d(d_feat, fft_num // 2 + 1, 1), nn.Conv1d(d_feat, fft_num // 2 + 1, 1)
 
-    def forward(self, en_x: Tensor) -> Tensor:   # feature, zero_term
+    def forward(self, en_x: Tensor, pre_x: Tensor) -> Tensor:   # feature, zero_term
         """
         :param en_x:  (B, C, T)代表feature_head
         :param pre_x: (B, 2, T, F)是输出
         :return:  (B, 2, T, F)
         """
-        # b_size, _, seq_len, freq_num = pre_x.shape
-        # x1 = pre_x.transpose(-2, -1).contiguous().view(b_size, -1, seq_len)
-        # x = torch.cat((en_x, x1), dim=1)      # 拼接的是特征和零阶输出,没有特征是514=257*2
-        # x = self.in_conv(x)     # 改回去得改这里
-        x = en_x
+        b_size, _, seq_len, freq_num = pre_x.shape
+        x1 = pre_x.transpose(-2, -1).contiguous().view(b_size, -1, seq_len)
+        x = torch.cat((en_x, x1), dim=1)      # 拼接的是特征和零阶输出,没有特征是514=257*2
+        x = self.in_conv(x)     # 改回去得改这里
         for i in range(self.p):
             x = self.tcms[i](x)
         # generate real and imaginary parts
@@ -1993,11 +1992,21 @@ class TCMList(nn.Module):
             tcm_list.append(SqueezedTCM(kd1, cd1, dilation=dilations[i], d_feat=d_feat, is_causal=is_causal,
                                         norm_type=norm_type))
         self.tcm_list = nn.ModuleList(tcm_list)
+        self.sea = Block(256, 16, 4, act_layer=nn.PReLU)
+        self.sig = nn.Sigmoid()
 
     def forward(self, inputs: Tensor) -> Tensor:
         x = inputs
+        x = self.sea(x.unsqueeze(dim=2))
+        x = x.squeeze(dim=2)
+        inputs = inputs * self.sig(x)
+
         for i in range(len(self.dilations)):
-            x = self.tcm_list[i](x)
+            x = inputs
+            x = self.sea(x.unsqueeze(dim=2))
+            x = x.squeeze(dim=2)
+            inputs = self.tcm_list[i](inputs)
+            inputs = inputs * self.sig(x)
         return x
 
 
@@ -2323,3 +2332,5 @@ class InstantLayerNorm2d(nn.Module):
         ins_std = (torch.std(inpt, dim=[1, 3], keepdim=True) + self.eps).pow(0.5)  # (B,C,T,1)
         x = (inpt - ins_mean) / ins_std
         return x * self.gain.expand_as(x).type(x.type()) + self.bias.expand_as(x).type(x.type())
+
+

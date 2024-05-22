@@ -542,3 +542,35 @@ import torch
 # metrics_avg = metrics_total / 824
 # print('pesq: ', metrics_avg[0], 'csig: ', metrics_avg[1], 'cbak: ', metrics_avg[2],
 #       'covl: ', metrics_avg[3], 'ssnr: ', metrics_avg[4], 'stoi: ', metrics_avg[5])
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+import librosa
+import librosa.display
+
+# 生成一个示例信号
+x, sr = librosa.load('../dataset/DS_10283_2791/clean_test/p232_001.wav')
+
+# 计算短时傅里叶变换（STFT）
+D = np.abs(librosa.stft(x))
+
+# 将幅度转换为分贝
+S_db = librosa.amplitude_to_db(D, ref=np.max)
+
+# 创建频谱图
+plt.figure()
+librosa.display.specshow(S_db, sr=sr, x_axis='time', y_axis='log', cmap='jet')
+
+# 设置颜色条
+plt.colorbar(format='%+2.0f dB')
+
+# 设置坐标轴标签
+plt.xlabel('Time (s)')
+plt.ylabel('Frequency (Hz)')
+
+# 设置标题
+plt.title('Spectrogram (dB)')
+
+# 显示图像
+plt.show()

@@ -1,0 +1,38 @@
+import os
+
+import librosa
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+
+def plot_spectrogram(spectrogram, save_location, save_name):
+    """
+    绘制并保存语谱图。
+
+    参数:
+    spectrogram (numpy.ndarray): 表示语谱图的二维数组。
+    save_location (int): 整型变量，用于控制保存目录。
+    save_name (str): 字符串变量，用于文件名。
+    """
+    if not isinstance(spectrogram, np.ndarray):
+        spectrogram = spectrogram.cpu().numpy()
+    if spectrogram.ndim != 2:
+        spectrogram = np.sqrt(spectrogram[..., 0] ** 2 + spectrogram[..., 1] ** 2)
+
+    spectrogram = librosa.amplitude_to_db(spectrogram, ref=np.max)
+
+    # 绘制语谱图
+    plt.figure(figsize=(10, 4))
+    plt.imshow(spectrogram, aspect='auto', origin='lower', cmap='jet')
+    plt.colorbar(format='%+2.0f dB')
+    plt.clim(-80, 5)
+    plt.xlabel('Times(s)')
+    plt.ylabel('Fre(kHz)')
+    plt.tight_layout()
+
+    # 定义保存路径
+    save_path = os.path.join('images', f'image{save_location}', f'{save_name}.svg')
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)  # 创建目录，如果不存在的话
+    plt.savefig(save_path)
+    plt.close()

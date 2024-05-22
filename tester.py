@@ -10,21 +10,23 @@ from dataloader import find_pair1, create_dataloader
 from tools_for_model import Bar
 import torch.nn.functional as F
 from utils.compute_metrics import compute_metrics
+from utils.plot_pic import plot_spectrogram
 
 
 ###############################################################################
 #                                    Test                                     #
 ###############################################################################
-def enhance_total(audio):
+def enhance_total(audio, batch_num):
     audio = audio.float().to(DEVICE)
     c = torch.sqrt(len(audio[0]) / torch.sum(audio[0] ** 2.0))
     audio = audio * c
     model.eval()
     with torch.no_grad():
-        output = model(audio)
+        output = model(audio, batch_num)
     output = output.permute(0, 3, 2, 1)
     batch_spec_mag, batch_spec_phase = torch.norm(output, dim=-1) ** 2.0, \
         torch.atan2(output[..., -1], output[..., 0])
+    plot_spectrogram(batch_spec_mag, 1, "clean_mag")
     output = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),
                        batch_spec_mag * torch.sin(batch_spec_phase)), dim=-1)
     output = torch.istft(
@@ -51,10 +53,10 @@ target_length_seconds = 1
 # Set a log file to store progress.
 job_dir = 'models/'
 logs_dir = 'logs/'
-chkpt_model = 'EXPERIMENT_NUMBER_4.25_TaylorSENet'
+chkpt_model = 'EXPERIMENT_NUMBER_5.15_TaylorSENet1'
 dir_to_save = job_dir + chkpt_model
 wav_save = 'dataset/DS_10283_2791/enhancedWav/'
-chkpt = str("97")
+chkpt = str("58")
 chkpt_path = job_dir + chkpt_model + '/chkpt_' + chkpt + '.pt'
 checkpoint = torch.load(chkpt_path)
 model.load_state_dict(checkpoint['model'])
@@ -81,7 +83,7 @@ metrics_total = np.zeros(6)
 for audio_data, targets in Bar(test_loader):
     batch_num += 1
     # 输入model
-    outputs_wav = enhance_total(audio_data)
+    outputs_wav = enhance_total(audio_data, batch_num)
     # 更换格式
     outputs_wav = outputs_wav.cpu().detach().numpy()
     targets = targets.cpu().detach().numpy()
