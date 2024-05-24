@@ -10,9 +10,9 @@ you have to change this file.
 #######################################################################
 job_dir = './models/'
 logs_dir = './logs/'
-# chkpt_model = 'EXPERIMENT_NUMBER_5.15_TaylorSENet1'  # 'FILE PATH (if you have pretrained model..)'
+# chkpt_model = 'EXPERIMENT_NUMBER_5.23_TaylorSENet'  # 'FILE PATH (if you have pretrained model..)'
 chkpt_model = None
-chkpt = str("9")
+chkpt = str("35")
 if chkpt_model is not None:
     chkpt_path = job_dir + chkpt_model + '/chkpt_' + chkpt + '.pt'
 
@@ -50,7 +50,7 @@ skip_type = True  # False, if you want to remove 'skip connection'
 # hyper-parameters
 max_epochs = 100
 learning_rate = 8e-4    # 原0.001
-batch = [1, 1, 1]
+batch = [10, 1, 1]
 
 # kernel size
 dccrn_kernel_num = [32, 64, 128, 256, 256, 256]

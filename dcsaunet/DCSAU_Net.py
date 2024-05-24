@@ -56,16 +56,18 @@ class Down_conv(nn.Module):
 
 
 class PFC(nn.Module):
-    def __init__(self, channels, in_c, kernel_size=7):
+    def __init__(self, channels, in_c, kernel_size=(2, 3)):
         super(PFC, self).__init__()
         self.in_c = in_c
         self.input_layer = nn.Sequential(
-            nn.Conv2d(self.in_c, channels, kernel_size, padding=kernel_size // 2),
+            nn.ConstantPad2d((0, 0, 1, 0), value=0.),
+            nn.Conv2d(self.in_c, channels, kernel_size, padding=0),
             # nn.Conv2d(3, channels, kernel_size=3, padding= 1),
             NormSwitch('cLN', "2D", channels),
             nn.PReLU(channels))
         self.depthwise = nn.Sequential(
-            nn.Conv2d(channels, channels, kernel_size, groups=channels, padding=kernel_size // 2),
+            nn.ConstantPad2d((0, 0, 1, 0), value=0.),
+            nn.Conv2d(channels, channels, kernel_size, groups=channels, padding=0),
             NormSwitch('cLN', "2D", channels),
             nn.PReLU(channels))
         self.pointwise = nn.Sequential(
