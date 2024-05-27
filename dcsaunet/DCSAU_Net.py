@@ -125,7 +125,7 @@ class Model(nn.Module):
         tcm_list = []
         self.dilations = [1, 2, 5, 9]
         for i in range(len(self.dilations)):
-            tcm_list.append(SqueezedTCM(5, 64, dilation=self.dilations[i], d_feat=256, is_causal=False,
+            tcm_list.append(SqueezedTCM(5, 64, dilation=self.dilations[i], d_feat=256, is_causal=True,
                                         norm_type='cLN'))
         self.tcm_list = nn.ModuleList(tcm_list)
 
