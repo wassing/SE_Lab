@@ -26,7 +26,6 @@ def enhance_total(audio, batch_num):
     output = output.permute(0, 3, 2, 1)
     batch_spec_mag, batch_spec_phase = torch.norm(output, dim=-1) ** 2.0, \
         torch.atan2(output[..., -1], output[..., 0])
-    plot_spectrogram(batch_spec_mag, 1, "clean_mag")
     output = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),
                        batch_spec_mag * torch.sin(batch_spec_phase)), dim=-1)
     output = torch.istft(
@@ -53,10 +52,10 @@ target_length_seconds = 1
 # Set a log file to store progress.
 job_dir = 'models/'
 logs_dir = 'logs/'
-chkpt_model = 'EXPERIMENT_NUMBER_5.15_TaylorSENet1'
+chkpt_model = 'EXPERIMENT_NUMBER_5.24_TaylorSENet'
 dir_to_save = job_dir + chkpt_model
 wav_save = 'dataset/DS_10283_2791/enhancedWav/'
-chkpt = str("58")
+chkpt = str("19")
 chkpt_path = job_dir + chkpt_model + '/chkpt_' + chkpt + '.pt'
 checkpoint = torch.load(chkpt_path)
 model.load_state_dict(checkpoint['model'])
@@ -81,6 +80,7 @@ avg_stoi = 0
 batch_num = 0
 metrics_total = np.zeros(6)
 for audio_data, targets in Bar(test_loader):
+    targets_plot = targets
     batch_num += 1
     # 输入model
     outputs_wav = enhance_total(audio_data, batch_num)
@@ -103,6 +103,13 @@ for audio_data, targets in Bar(test_loader):
     avg_stoi = avg_stoi + stoi[0]
     r_h.write("pesq is: " + str(pesq) + "stoi is: " + str(stoi) + "\n")
     # print("pesq is:", pesq, "stoi is:", stoi)
+    plot_spectrogram((torch.norm(torch.stft(
+        targets_plot,
+        n_fft=cfg.fft_len,
+        hop_length=cfg.win_inc,
+        win_length=cfg.win_len,
+        return_complex=False,
+        window=torch.hann_window(cfg.win_len).to(audio_data.device)), dim=-1)**0.5).squeeze(0), batch_num, "clean_mag")
 ave_pesq = avg_pesq / batch_num
 ave_stoi = avg_stoi / batch_num
 metrics_avg = metrics_total / batch_num
@@ -115,3 +122,4 @@ print('pesq: ', metrics_avg[0], 'csig: ', metrics_avg[1], 'cbak: ', metrics_avg[
 print("utils average pesq is:", ave_pesq)
 print("utils average stoi is:", ave_stoi)
 r_h.close()
+

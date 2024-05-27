@@ -26,7 +26,10 @@ def plot_spectrogram(spectrogram, save_location, save_name):
     plt.figure(figsize=(10, 4))
     plt.imshow(spectrogram, aspect='auto', origin='lower', cmap='jet')
     plt.colorbar(format='%+2.0f dB')
-    plt.clim(-80, 5)
+    if save_name == "Res":
+        plt.clim(-100, 0)
+    else:
+        plt.clim(-80, 5)
     plt.xlabel('Times(s)')
     plt.ylabel('Fre(kHz)')
     plt.tight_layout()

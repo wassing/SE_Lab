@@ -60,13 +60,13 @@ class PFC(nn.Module):
         super(PFC, self).__init__()
         self.in_c = in_c
         self.input_layer = nn.Sequential(
-            nn.ConstantPad2d((0, 0, 1, 0), value=0.),
+            nn.ConstantPad2d((1, 1, 1, 0), value=0.),
             nn.Conv2d(self.in_c, channels, kernel_size, padding=0),
             # nn.Conv2d(3, channels, kernel_size=3, padding= 1),
             NormSwitch('cLN', "2D", channels),
             nn.PReLU(channels))
         self.depthwise = nn.Sequential(
-            nn.ConstantPad2d((0, 0, 1, 0), value=0.),
+            nn.ConstantPad2d((1, 1, 1, 0), value=0.),
             nn.Conv2d(channels, channels, kernel_size, groups=channels, padding=0),
             NormSwitch('cLN', "2D", channels),
             nn.PReLU(channels))
@@ -134,17 +134,17 @@ class Model(nn.Module):
             x = x.unsqueeze(dim=1)
         x1 = self.pfc(x)
 
-        x2 = self.down1(x1)
-        x3 = self.down_conv0(x2)
+        x2 = self.down_conv0(x1)
+        x3 = self.down1(x2)
 
-        x4 = self.down2(x3)
-        x5 = self.down_conv1(x4)
+        x4 = self.down_conv1(x3)
+        x5 = self.down2(x4)
 
-        x6 = self.down3(x5)
-        x7 = self.down_conv1(x6)
+        x6 = self.down_conv1(x5)
+        x7 = self.down3(x6)
 
-        x8 = self.down4(x7)
-        x9 = self.down_conv1(x8)
+        x8 = self.down_conv1(x7)
+        x9 = self.down4(x8)
         ################################################
         x9_lastconv = self.last_conv_en(x9)
         b_size, c, seq_len, freq_num = x9_lastconv.shape

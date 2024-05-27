@@ -40,13 +40,15 @@ class Mlp(nn.Module):
         out_features = out_features or in_features
         hidden_features = hidden_features or in_features
         self.fc1 = Conv2d_BN(in_features, hidden_features)
-        self.dwconv = nn.Conv2d(hidden_features, hidden_features, 3, 1, 1, bias=True, groups=hidden_features)
+        self.dwconv = nn.Conv2d(hidden_features, hidden_features, (1, 2), 1, 0, bias=True, groups=hidden_features)
         self.act = act_layer()
         self.fc2 = Conv2d_BN(hidden_features, out_features)
         self.drop = nn.Dropout(drop)
+        self.pad = nn.ConstantPad2d((1, 0, 0, 0), value=0.)
 
     def forward(self, x):
         x = self.fc1(x)
+        x = self.pad(x)
         x = self.dwconv(x)
         x = self.act(x)
         x = self.drop(x)
