@@ -851,7 +851,7 @@ class BaseModel(nn.Module):
 
         Notes:
             1. 255 and 256 freq not able to be trained
-            2. batch size 
+            2. batch size
 
         Returns:
             [60, 85, 1, 36, 200]
@@ -1994,20 +1994,24 @@ class TCMList(nn.Module):
         self.tcm_list = nn.ModuleList(tcm_list)
         self.sea = Block(256, 16, 4, act_layer=nn.PReLU)
         self.sig = nn.Sigmoid()
-
     def forward(self, inputs: Tensor) -> Tensor:
         x = inputs
-        x = self.sea(x.unsqueeze(dim=2))
-        x = x.squeeze(dim=2)
-        inputs = inputs * self.sig(x)
-
         for i in range(len(self.dilations)):
-            x = inputs
-            x = self.sea(x.unsqueeze(dim=2))
-            x = x.squeeze(dim=2)
-            inputs = self.tcm_list[i](inputs)
-            inputs = inputs * self.sig(x)
+            x = self.tcm_list[i](x)
         return x
+    # def forward(self, inputs: Tensor) -> Tensor:
+    #     x = inputs
+    #     x = self.sea(x.unsqueeze(dim=2))
+    #     x = x.squeeze(dim=2)
+    #     inputs = inputs * self.sig(x)
+    #
+    #     for i in range(len(self.dilations)):
+    #         x = inputs
+    #         x = self.sea(x.unsqueeze(dim=2))
+    #         x = x.squeeze(dim=2)
+    #         inputs = self.tcm_list[i](inputs)
+    #         inputs = inputs * self.sig(x)
+    #     return x
 
 
 class SqueezedTCM(nn.Module):

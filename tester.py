@@ -52,10 +52,10 @@ target_length_seconds = 1
 # Set a log file to store progress.
 job_dir = 'models/'
 logs_dir = 'logs/'
-chkpt_model = 'EXPERIMENT_NUMBER_5.24_TaylorSENet'
+chkpt_model = 'EXPERIMENT_NUMBER_5.15_TaylorSENet1'
 dir_to_save = job_dir + chkpt_model
 wav_save = 'dataset/DS_10283_2791/enhancedWav/'
-chkpt = str("19")
+chkpt = str("58")
 chkpt_path = job_dir + chkpt_model + '/chkpt_' + chkpt + '.pt'
 checkpoint = torch.load(chkpt_path)
 model.load_state_dict(checkpoint['model'])
