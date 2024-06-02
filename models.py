@@ -797,6 +797,7 @@ class TaylorSENet(nn.Module):
             plot_spectrogram(batch_mix_mag.squeeze(0), batch_num, 'noisy_mag')
             plot_spectrogram(zeroorder_mag.permute(0, 2, 1).squeeze(0), batch_num, 'estimate_mag')
             plot_spectrogram(update_term.permute(0, 3, 2, 1).squeeze(0), batch_num, "Res")
+            plot_spectrogram(out_term.permute(0, 3, 2, 1).squeeze(0), batch_num, "final_mag")
         return out_term
 
     def loss(self, outputs, targets):

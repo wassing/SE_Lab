@@ -40,15 +40,13 @@ class Mlp(nn.Module):
         out_features = out_features or in_features
         hidden_features = hidden_features or in_features
         self.fc1 = Conv2d_BN(in_features, hidden_features)
-        self.dwconv = nn.Conv2d(hidden_features, hidden_features, (1, 2), 1, 0, bias=True, groups=hidden_features)
+        self.dwconv = nn.Conv2d(hidden_features, hidden_features, 3, 1, 1, bias=True, groups=hidden_features)
         self.act = act_layer()
         self.fc2 = Conv2d_BN(hidden_features, out_features)
         self.drop = nn.Dropout(drop)
-        self.pad = nn.ConstantPad2d((1, 0, 0, 0), value=0.)
 
     def forward(self, x):
         x = self.fc1(x)
-        x = self.pad(x)
         x = self.dwconv(x)
         x = self.act(x)
         x = self.drop(x)
@@ -82,7 +80,7 @@ class SqueezeAxialPositionalEmbedding(nn.Module):
 
     def forward(self, x):
         B, C, N = x.shape
-        x = x + F.interpolate(self.pos_embed, size=N, mode='linear', align_corners=False)
+        x = x + F.interpolate(self.pos_embed, size=(N), mode='linear', align_corners=False)
 
         return x
 
@@ -125,12 +123,11 @@ class Sea_Attention(torch.nn.Module):
         self.pos_emb_columnq = SqueezeAxialPositionalEmbedding(nh_kd, 16)
         self.pos_emb_columnk = SqueezeAxialPositionalEmbedding(nh_kd, 16)
 
-        self.dwconv = Conv2d_BN(self.dh + 2 * self.nh_kd, 2 * self.nh_kd + self.dh, ks=(1,2), stride=1, pad=0, dilation=1,
+        self.dwconv = Conv2d_BN(self.dh + 2 * self.nh_kd, 2 * self.nh_kd + self.dh, ks=3, stride=1, pad=1, dilation=1,
                                 groups=2 * self.nh_kd + self.dh)
         self.act = activation()
         self.pwconv = Conv2d_BN(2 * self.nh_kd + self.dh, dim, ks=1)
         self.sigmoid = h_sigmoid()
-        self.pad = nn.ConstantPad2d((1, 0, 0, 0), value=0.)
 
     def forward(self, x):
         B, C, H, W = x.shape
@@ -141,36 +138,29 @@ class Sea_Attention(torch.nn.Module):
 
         # detail enhance
         qkv = torch.cat([q, k, v], dim=1)
-        qkv = self.pad(qkv)
         qkv = self.act(self.dwconv(qkv))
         qkv = self.pwconv(qkv)
 
         # squeeze axial attention
         ## squeeze row
-        # qrow = self.pos_emb_rowq(q.mean(-1)).reshape(B, self.num_heads, -1, H).permute(0, 1, 3, 2)
-        # krow = self.pos_emb_rowk(k.mean(-1)).reshape(B, self.num_heads, -1, H)
-        # vrow = v.mean(-1).reshape(B, self.num_heads, -1, H).permute(0, 1, 3, 2)
-        # attn_row = torch.matmul(qrow, krow) * self.scale
-        # causal_mask = torch.triu(torch.ones(H, H), diagonal=1).to(attn_row.device) * float('-1e9')
-        # attn_row = attn_row + causal_mask
-        # attn_row = attn_row.softmax(dim=-1)
-        # xx_row = torch.matmul(attn_row, vrow)  # B nH H C
-        # xx_row = self.proj_encode_row(xx_row.permute(0, 1, 3, 2).reshape(B, self.dh, H, 1))
+        qrow = self.pos_emb_rowq(q.mean(-1)).reshape(B, self.num_heads, -1, H).permute(0, 1, 3, 2)
+        krow = self.pos_emb_rowk(k.mean(-1)).reshape(B, self.num_heads, -1, H)
+        vrow = v.mean(-1).reshape(B, self.num_heads, -1, H).permute(0, 1, 3, 2)
+        attn_row = torch.matmul(qrow, krow) * self.scale
+        attn_row = attn_row.softmax(dim=-1)
+        xx_row = torch.matmul(attn_row, vrow)  # B nH H C
+        xx_row = self.proj_encode_row(xx_row.permute(0, 1, 3, 2).reshape(B, self.dh, H, 1))
 
         ## squeeze column
         qcolumn = self.pos_emb_columnq(q.mean(-2)).reshape(B, self.num_heads, -1, W).permute(0, 1, 3, 2)
         kcolumn = self.pos_emb_columnk(k.mean(-2)).reshape(B, self.num_heads, -1, W)
         vcolumn = v.mean(-2).reshape(B, self.num_heads, -1, W).permute(0, 1, 3, 2)
         attn_column = torch.matmul(qcolumn, kcolumn) * self.scale
-        causal_mask = torch.triu(torch.ones(H, H), diagonal=1).to(attn_column.device) * float('-1e9')
-        attn_column = attn_column + causal_mask
         attn_column = attn_column.softmax(dim=-1)
         xx_column = torch.matmul(attn_column, vcolumn)  # B nH W C
         xx_column = self.proj_encode_column(xx_column.permute(0, 1, 3, 2).reshape(B, self.dh, 1, W))
 
-        # xx = xx_row.add(xx_column)
-
-        xx = xx_column     # 加
+        xx = xx_row.add(xx_column)
         xx = v.add(xx)
         xx = self.proj(xx)
 

@@ -27,7 +27,7 @@ def plot_spectrogram(spectrogram, save_location, save_name):
     plt.imshow(spectrogram, aspect='auto', origin='lower', cmap='jet')
     plt.colorbar(format='%+2.0f dB')
     if save_name == "Res":
-        plt.clim(-100, 0)
+        plt.clim(-80, 5)
     else:
         plt.clim(-80, 5)
     plt.xlabel('Times(s)')

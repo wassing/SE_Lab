@@ -11,6 +11,7 @@ from tools_for_model import Bar
 import torch.nn.functional as F
 from utils.compute_metrics import compute_metrics
 from utils.plot_pic import plot_spectrogram
+from thop import profile
 
 
 ###############################################################################
@@ -22,7 +23,8 @@ def enhance_total(audio, batch_num):
     audio = audio * c
     model.eval()
     with torch.no_grad():
-        output = model(audio, batch_num)
+        output = model(audio)
+
     output = output.permute(0, 3, 2, 1)
     batch_spec_mag, batch_spec_phase = torch.norm(output, dim=-1) ** 2.0, \
         torch.atan2(output[..., -1], output[..., 0])
@@ -52,14 +54,16 @@ target_length_seconds = 1
 # Set a log file to store progress.
 job_dir = 'models/'
 logs_dir = 'logs/'
-chkpt_model = 'EXPERIMENT_NUMBER_5.15_TaylorSENet1'
+chkpt_model = 'EXPERIMENT_NUMBER_5.29_TaylorSENet'
 dir_to_save = job_dir + chkpt_model
 wav_save = 'dataset/DS_10283_2791/enhancedWav/'
-chkpt = str("58")
+chkpt = str("49")
 chkpt_path = job_dir + chkpt_model + '/chkpt_' + chkpt + '.pt'
 checkpoint = torch.load(chkpt_path)
 model.load_state_dict(checkpoint['model'])
 
+# macs, params = profile(model, inputs=torch.randn())
+# print("MACs is:", macs, "\nParams is:", params)
 
 # Set a hps file to store hyper-parameters information.
 hps_fname = str(dir_to_save + '/hp_str.txt')
