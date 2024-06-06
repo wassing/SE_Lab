@@ -23,7 +23,7 @@ def enhance_total(audio, batch_num):
     audio = audio * c
     model.eval()
     with torch.no_grad():
-        output = model(audio)
+        output = model(audio, )
 
     output = output.permute(0, 3, 2, 1)
     batch_spec_mag, batch_spec_phase = torch.norm(output, dim=-1) ** 2.0, \

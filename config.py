@@ -50,7 +50,7 @@ skip_type = True  # False, if you want to remove 'skip connection'
 # hyper-parameters
 max_epochs = 100
 learning_rate = 8e-4    # 原0.001
-batch = [10, 1, 1]
+batch = [8, 1, 1]
 
 # kernel size
 dccrn_kernel_num = [32, 64, 128, 256, 256, 256]

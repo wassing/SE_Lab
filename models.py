@@ -12,6 +12,7 @@ from tools_for_loss import sdr, si_sdr, si_snr, get_array_lms_loss, get_array_pm
 from tools_for_model import ZeroOrderBlock, U2Net_Encoder, UNet_Encoder, HighOrderBlock
 from tools_for_loss import StagewiseComMagEuclideanLoss, ComMagEuclideanLoss, MagnitudeLoss
 from dcsaunet.DCSAU_Net import Model
+from utils.cal_metrics import cal_metrics
 from utils.plot_pic import plot_spectrogram
 
 
@@ -704,7 +705,7 @@ class TaylorSENet(nn.Module):
                  intra_connect: str = "cat",
                  inter_connect: str = "add",
                  norm_type: str = "cLN",
-                 is_causal: bool = True,
+                 is_causal: bool = False,
                  is_u2: bool = True,
                  is_param_share: bool = False,
                  is_encoder_share: bool = False,
@@ -748,7 +749,7 @@ class TaylorSENet(nn.Module):
                 highorderblock_list.append(HighOrderBlock(kd1, cd1, d_feat, dilations, p, fft_num, is_causal, norm_type))
         self.highorderblock_list = nn.ModuleList(highorderblock_list)
 
-    def forward(self, inputs: Tensor, batch_num=None) -> Tensor:
+    def forward(self, inputs: Tensor, batch_num=None, targets=None, c=None) -> Tensor:
         """
         :param targets:
         :param inputs: (B,2,T,F)
@@ -798,6 +799,8 @@ class TaylorSENet(nn.Module):
             plot_spectrogram(zeroorder_mag.permute(0, 2, 1).squeeze(0), batch_num, 'estimate_mag')
             plot_spectrogram(update_term.permute(0, 3, 2, 1).squeeze(0), batch_num, "Res")
             plot_spectrogram(out_term.permute(0, 3, 2, 1).squeeze(0), batch_num, "final_mag")
+        if targets is not None:
+            cal_metrics(zero_term, out_term, inputs_phase, targets, c)
         return out_term
 
     def loss(self, outputs, targets):
