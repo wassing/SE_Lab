@@ -10,6 +10,8 @@ import config as cfg
 from torch import Tensor
 from utils.seaAttention import Block
 
+from utils.softPool import soft_pool2d
+
 
 ############################################################################
 #                         for convolutional STFT                           #
@@ -1502,7 +1504,7 @@ class HighOrderBlock(nn.Module):
         super(HighOrderBlock, self).__init__()
         self.kd1 = kd1
         self.cd1 = cd1
-        self.d_feat = d_feat    # d_feat是 通道 * 4 (c * f_num)
+        self.d_feat = d_feat  # d_feat是 通道 * 4 (c * f_num)
         self.dilations = dilations
         self.p = p
         self.fft_num = fft_num
@@ -1520,7 +1522,7 @@ class HighOrderBlock(nn.Module):
         self.tcms = nn.ModuleList(tcm_list)
         self.real_resi, self.imag_resi = nn.Conv1d(d_feat, fft_num // 2 + 1, 1), nn.Conv1d(d_feat, fft_num // 2 + 1, 1)
 
-    def forward(self, en_x: Tensor, pre_x: Tensor) -> Tensor:   # feature, zero_term
+    def forward(self, en_x: Tensor, pre_x: Tensor) -> Tensor:  # feature, zero_term
         """
         :param en_x:  (B, C, T)代表feature_head
         :param pre_x: (B, 2, T, F)是输出
@@ -1528,8 +1530,8 @@ class HighOrderBlock(nn.Module):
         """
         b_size, _, seq_len, freq_num = pre_x.shape
         x1 = pre_x.transpose(-2, -1).contiguous().view(b_size, -1, seq_len)
-        x = torch.cat((en_x, x1), dim=1)      # 拼接的是特征和零阶输出,没有特征是514=257*2
-        x = self.in_conv(x)     # 改回去得改这里
+        x = torch.cat((en_x, x1), dim=1)  # 拼接的是特征和零阶输出,没有特征是514=257*2
+        x = self.in_conv(x)  # 改回去得改这里
         for i in range(self.p):
             x = self.tcms[i](x)
         # generate real and imaginary parts
@@ -1790,7 +1792,7 @@ class En_unet_module(nn.Module):
         enco_list, deco_list = [], []
         for _ in range(scale):
             enco_list.append(Conv2dunit(k2, cout, norm_type))
-            enco_list.append(CBAM(channel=cout))    # 加
+            enco_list.append(CBAM(channel=cout))  # 加
         for i in range(scale):
             if i == 0:
                 deco_list.append(Deconv2dunit(k2, cout, "add", norm_type))
@@ -1847,7 +1849,7 @@ class Conv2dunit(nn.Module):
         stride = (1, 2)
         if k_t > 1:
             self.conv = nn.Sequential(
-                nn.ConstantPad2d((0, 0, k_t - 1, 0), value=0.),     # 在t维度上多填充一行,以保证因果.
+                nn.ConstantPad2d((0, 0, k_t - 1, 0), value=0.),  # 在t维度上多填充一行,以保证因果.
                 nn.Conv2d(c, c, k, stride),
                 NormSwitch(norm_type, "2D", c),
                 nn.PReLU(c)
@@ -1992,12 +1994,26 @@ class TCMList(nn.Module):
             tcm_list.append(SqueezedTCM(kd1, cd1, dilation=dilations[i], d_feat=d_feat, is_causal=is_causal,
                                         norm_type=norm_type))
         self.tcm_list = nn.ModuleList(tcm_list)
+        self.pad = nn.ConstantPad2d((4, 0, 0, 0), value=0.)
+        self.softmax = nn.Softmax(-2)
         # self.sea = Block(256, 16, 4, act_layer=nn.PReLU)
         # self.sig = nn.Sigmoid()
+
+    # def forward(self, inputs: Tensor) -> Tensor:
+    #     x = inputs
+    #     for i in range(len(self.dilations)):
+    #         x = self.tcm_list[i](x)
+    #     return x
+
     def forward(self, inputs: Tensor) -> Tensor:
         x = inputs
         for i in range(len(self.dilations)):
+            res = x
+            x = x.unsqueeze(dim=2)
+            x = soft_pool2d(self.pad(x), (1, 5), (1, 1))
+            x = x.squeeze(dim=2)
             x = self.tcm_list[i](x)
+            x = x + res
         return x
     # def forward(self, inputs: Tensor) -> Tensor:
     #     x = inputs
@@ -2098,7 +2114,7 @@ class ChannelAttentionModule(nn.Module):
 class SpatialAttentionModule(nn.Module):
     def __init__(self):
         super(SpatialAttentionModule, self).__init__()
-        self.constantPad2d = nn.ConstantPad2d((2, 0, 2, 0), value=0.)     #改forward
+        self.constantPad2d = nn.ConstantPad2d((2, 0, 2, 0), value=0.)  # 改forward
         self.conv2d = nn.Conv2d(in_channels=2, out_channels=1, kernel_size=3, stride=1)
         self.sigmoid = nn.Sigmoid()
 
@@ -2183,7 +2199,7 @@ class CumulativeLayerNorm2d(nn.Module):
             self.gain = nn.Parameter(torch.ones(1, num_features, 1, 1))
             self.bias = nn.Parameter(torch.zeros(1, num_features, 1, 1))
         else:
-            self.gain = torch.ones(1, num_features, 1, 1, requires_grad = False)
+            self.gain = torch.ones(1, num_features, 1, 1, requires_grad=False)
             self.bias = torch.zeros(1, num_features, 1, 1, requires_grad=False)
 
     def forward(self, inpt):
@@ -2336,5 +2352,3 @@ class InstantLayerNorm2d(nn.Module):
         ins_std = (torch.std(inpt, dim=[1, 3], keepdim=True) + self.eps).pow(0.5)  # (B,C,T,1)
         x = (inpt - ins_mean) / ins_std
         return x * self.gain.expand_as(x).type(x.type()) + self.bias.expand_as(x).type(x.type())
-
-

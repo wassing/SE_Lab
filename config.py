@@ -10,9 +10,9 @@ you have to change this file.
 #######################################################################
 job_dir = './models/'
 logs_dir = './logs/'
-# chkpt_model = 'EXPERIMENT_NUMBER_5.29_TaylorSENet'  # 'FILE PATH (if you have pretrained model..)'
+# chkpt_model = 'EXPERIMENT_NUMBER_6.6_TaylorSENet'  # 'FILE PATH (if you have pretrained model..)'
 chkpt_model = None
-chkpt = str("10")
+chkpt = str("26")
 if chkpt_model is not None:
     chkpt_path = job_dir + chkpt_model + '/chkpt_' + chkpt + '.pt'
 

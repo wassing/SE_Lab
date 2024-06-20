@@ -16,7 +16,7 @@ class Bottleneck(nn.Module):
     expansion = 4
 
     def __init__(self, inplanes, planes, stride=1, downsample=None,   # inplanes=64， planes=16
-                 radix=1, cardinality=1, bottleneck_width=64,
+                 radix=0, cardinality=1, bottleneck_width=64,
                  avd=False, avd_first=False, dilation=1, is_first=False,
                  rectified_conv=False, rectify_avg=False,
                  norm_layer=None, dropblock_prob=0.0, last_gamma=False, number=1, custom=0):
@@ -41,10 +41,10 @@ class Bottleneck(nn.Module):
                 dropblock_prob=dropblock_prob)
         else:
             self.conv2 = nn.Conv2d(
-                group_width, group_width, kernel_size=3, stride=stride,
-                padding=dilation, dilation=dilation,
+                group_width, group_width, kernel_size=(1, 3), stride=stride,
+                padding=(0, 1), dilation=dilation,
                 groups=cardinality, bias=False)
-            self.bn2 = norm_layer(group_width)
+            self.bn2 = norm_layer("cLN", "2D", group_width)
 
         self.conv3 = nn.Conv2d(
             group_width, planes * 4, kernel_size=1, bias=False)
