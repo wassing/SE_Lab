@@ -1994,8 +1994,8 @@ class TCMList(nn.Module):
             tcm_list.append(SqueezedTCM(kd1, cd1, dilation=dilations[i], d_feat=d_feat, is_causal=is_causal,
                                         norm_type=norm_type))
         self.tcm_list = nn.ModuleList(tcm_list)
-        self.pad = nn.ConstantPad2d((4, 0, 0, 0), value=0.)
-        self.softmax = nn.Softmax(-2)
+        self.pad = nn.ConstantPad2d((4, 0, 1, 0), value=0.)
+        # self.softmax = nn.Softmax(-2)
         # self.sea = Block(256, 16, 4, act_layer=nn.PReLU)
         # self.sig = nn.Sigmoid()
 
@@ -2010,16 +2010,29 @@ class TCMList(nn.Module):
         for i in range(len(self.dilations)):
             res = x
             x = x.unsqueeze(dim=2)
-            x = soft_pool2d(self.pad(x), (1, 5), (1, 1))
+            b, c, f, t = x.shape
+            x = x.view(b, c//4, 4, t)
+            x = soft_pool2d(self.pad(x), (2, 5), (1, 1))
+            x = x.view(b, c, f, t)
             x = x.squeeze(dim=2)
             x = self.tcm_list[i](x)
             x = x + res
         return x
     # def forward(self, inputs: Tensor) -> Tensor:
-    #     x = inputs
-    #     x = self.sea(x.unsqueeze(dim=2))
-    #     x = x.squeeze(dim=2)
-    #     inputs = inputs * self.sig(x)
+    #     for i in range(len(self.dilations)):
+    #         x = inputs
+    #         x = self.tcm_list[i](x)
+    #         t = x
+    #         x = self.sea(x.unsqueeze(dim=2))
+    #         x = x.squeeze(dim=2)
+    #         x = t * self.sig(x)
+    #         inputs = x + inputs
+    #     return x
+    # def forward(self, inputs: Tensor) -> Tensor:
+    #     # x = inputs
+    #     # x = self.sea(x.unsqueeze(dim=2))
+    #     # x = x.squeeze(dim=2)
+    #     # inputs = inputs * self.sig(x)
     #
     #     for i in range(len(self.dilations)):
     #         x = inputs

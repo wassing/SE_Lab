@@ -289,7 +289,7 @@ else:
                     break
             else:
                 val_no_impv = 0
-        if epoch >= 30 or epoch <= 80:
+        if epoch >= 30 or epoch <= 90:
             torch.save({
                 'model': model.state_dict(),
                 'optimizer': optimizer.state_dict(),

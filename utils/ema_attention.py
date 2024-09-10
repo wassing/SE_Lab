@@ -23,18 +23,18 @@ class EMA(nn.Module):
     def forward(self, x):
         b, c, h, w = x.size()
         group_x = x.reshape(b * self.groups, -1, h, w)  # b*g,c//g,h,w
-        x_h = soft_pool2d(group_x, (1, w), (1, 1))
+        x_h = self.pool_h(group_x)
         # padding = torch.zeros((x_h.size(0), x_h.size(1), 1, 1), dtype=x_h.dtype, device=x_h.device)
         # padded_tensor = torch.cat([padding, x_h], dim=2)
         # shifted_tensor = padded_tensor[:, :, :-1, :]
         # x_h = torch.cat([x_h, shifted_tensor], dim=-1)
 
         group_pad = self.pad(group_x)
-        x_w = soft_pool2d(group_pad, (5, 1), (1, 1))
+        x_w = self.pool(group_pad)
 
         # x_w = self.pool_w(group_x).permute(0, 1, 3, 2)
         hw = self.conv1x1(torch.cat([x_h, x_w], dim=3))
-        x_h, x_w = torch.split(hw, [1, w], dim=3)
+        x_h, x_w = torch.split(hw, [1, w], dim=3)   # T*F拼T*1
         x1 = self.gn(group_x * x_h.sigmoid() * x_w.sigmoid())
         group_pad = self.pad2(group_x)
         x2 = self.conv3x3(group_pad)

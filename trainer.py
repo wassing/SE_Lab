@@ -256,6 +256,12 @@ def taylor_train(model, optimizer, train_loader, DEVICE):
         # print('loss: {:.4}'.format(loss))
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), gradient_norm)
+        has_nan_inf = 0
+        for params in model.parameters():
+            if params.requires_grad:
+                has_nan_inf += torch.sum(torch.isnan(params.grad))
+        if has_nan_inf > 0:
+            print('nan or inf in gradient',has_nan_inf)
         if (batch_num % accum_iter == 0) or (batch_num == len(train_loader)):
             optimizer.step()
             optimizer.zero_grad()

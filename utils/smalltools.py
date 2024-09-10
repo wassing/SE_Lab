@@ -437,140 +437,140 @@
 # # 调用函数划分数据
 # split_data(clean_train_dir, noisy_train_dir, validation_clean_dir,validation_noisy_dir, split_ratio)
 
-#########################################################
-#               计算pesq和stoi                 #
-#########################################################
-import librosa
-# import numpy
-# import ctypes
-# from tools_for_estimate import cal_pesq, pesq_mos
-# path1 = 'dataset/DS_10283_2791/noisy_vali28/p226_005.wav'
-# path2 = 'dataset/DS_10283_2791/clean_vali28/p226_005.wav'
-# wav1, _ = librosa.load(path1, sr=16000)
-# clean_wav1, _ = librosa.load(path2, sr=16000)
-# # wav1 = torch.from_numpy(wav1)
-# # clean_wav1 = torch.from_numpy(clean_wav1)
-# # wav1 = wav1.cpu().detach().numpy()
-# # clean_wav1 = clean_wav1.cpu().detach().numpy()
-#
-# wav1 = numpy.expand_dims(wav1, axis=0)
-# clean_wav1 = numpy.expand_dims(clean_wav1, axis=0)
-# c = numpy.sqrt(len(wav1) / numpy.sum(wav1 ** 2.0))
-# inputs = wav1 * c
-# targets = clean_wav1 * c
-# print(pesq_mos(wav1, clean_wav1))
-# print(cal_pesq(wav1, clean_wav1))
-# print(pesq_mos(inputs, targets))
-# print(cal_pesq(inputs, targets))
-
-#########################################################
-#                分段计算推理并计算指标，弃用                #
-#########################################################
-# def enhance_one_track(num, audio):
-#     total_out_list = []
-#     for i in range(num):
-#         start_sample = int(i * cfg.fs * target_length_seconds)
-#         end_sample = int((i + 1) * cfg.fs * target_length_seconds)
-#         segment = audio[:, start_sample:min(end_sample, len(audio[0]))]# 分段
-#         if len(segment[0]) < int(cfg.fs * target_length_seconds):
-#             padding_length = cfg.fs * target_length_seconds - len(segment[0])
-#             segment = F.pad(segment, (0, padding_length), 'constant', 0)
-#             # 第一个数字表示第一维（axis=0）不填充，后面的两个数字分别表示第二维（axis=1）的前后填充数量
-#         # 放到GPU
-#         segment = segment.float().to(DEVICE)
-#         c = torch.sqrt(len(segment[0]) / torch.sum(segment[0] ** 2.0))
-#         segment = segment * c
-#         model.eval()
-#         with torch.no_grad():
-#             output_seg = model(segment)
-#         output_seg = output_seg / c
-#         total_out_list.append(output_seg)
-#     total_out = concatenate(total_out_list)
-#     return total_out  # total_target没必要返回
-#
-#
-# def concatenate(list_tf):
-#     wavlist = []
-#     # print(len(list_tf))
-#     for out in list_tf:
-#         out = out.permute(0, 3, 2, 1)
-#         batch_spec_mag, batch_spec_phase = torch.norm(out, dim=-1) ** 2.0, \
-#             torch.atan2(out[..., -1], out[..., 0])
-#         out = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),
-#                            batch_spec_mag * torch.sin(batch_spec_phase)), dim=-1)
-#         outputs_wavseg = torch.istft(
-#             out,
-#             n_fft=cfg.fft_len,
-#             hop_length=cfg.win_inc,
-#             win_length=cfg.win_len,
-#             window=torch.hann_window(cfg.win_len).to(DEVICE))
-#         wavlist.append(outputs_wavseg)
-#     total_wav = torch.cat(wavlist, dim=1)
-#     return total_wav
-#########################################################
-#                计算初始噪声指标                           #
-#######################################################
-import torch
-# import soundfile as sf
+# #########################################################
+# #               计算pesq和stoi                 #
+# #########################################################
 # import librosa
-# import os
+# # import numpy
+# # import ctypes
+# # from tools_for_estimate import cal_pesq, pesq_mos
+# # path1 = 'dataset/DS_10283_2791/noisy_vali28/p226_005.wav'
+# # path2 = 'dataset/DS_10283_2791/clean_vali28/p226_005.wav'
+# # wav1, _ = librosa.load(path1, sr=16000)
+# # clean_wav1, _ = librosa.load(path2, sr=16000)
+# # # wav1 = torch.from_numpy(wav1)
+# # # clean_wav1 = torch.from_numpy(clean_wav1)
+# # # wav1 = wav1.cpu().detach().numpy()
+# # # clean_wav1 = clean_wav1.cpu().detach().numpy()
+# #
+# # wav1 = numpy.expand_dims(wav1, axis=0)
+# # clean_wav1 = numpy.expand_dims(clean_wav1, axis=0)
+# # c = numpy.sqrt(len(wav1) / numpy.sum(wav1 ** 2.0))
+# # inputs = wav1 * c
+# # targets = clean_wav1 * c
+# # print(pesq_mos(wav1, clean_wav1))
+# # print(cal_pesq(wav1, clean_wav1))
+# # print(pesq_mos(inputs, targets))
+# # print(cal_pesq(inputs, targets))
+#
+# #########################################################
+# #                分段计算推理并计算指标，弃用                #
+# #########################################################
+# # def enhance_one_track(num, audio):
+# #     total_out_list = []
+# #     for i in range(num):
+# #         start_sample = int(i * cfg.fs * target_length_seconds)
+# #         end_sample = int((i + 1) * cfg.fs * target_length_seconds)
+# #         segment = audio[:, start_sample:min(end_sample, len(audio[0]))]# 分段
+# #         if len(segment[0]) < int(cfg.fs * target_length_seconds):
+# #             padding_length = cfg.fs * target_length_seconds - len(segment[0])
+# #             segment = F.pad(segment, (0, padding_length), 'constant', 0)
+# #             # 第一个数字表示第一维（axis=0）不填充，后面的两个数字分别表示第二维（axis=1）的前后填充数量
+# #         # 放到GPU
+# #         segment = segment.float().to(DEVICE)
+# #         c = torch.sqrt(len(segment[0]) / torch.sum(segment[0] ** 2.0))
+# #         segment = segment * c
+# #         model.eval()
+# #         with torch.no_grad():
+# #             output_seg = model(segment)
+# #         output_seg = output_seg / c
+# #         total_out_list.append(output_seg)
+# #     total_out = concatenate(total_out_list)
+# #     return total_out  # total_target没必要返回
+# #
+# #
+# # def concatenate(list_tf):
+# #     wavlist = []
+# #     # print(len(list_tf))
+# #     for out in list_tf:
+# #         out = out.permute(0, 3, 2, 1)
+# #         batch_spec_mag, batch_spec_phase = torch.norm(out, dim=-1) ** 2.0, \
+# #             torch.atan2(out[..., -1], out[..., 0])
+# #         out = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),
+# #                            batch_spec_mag * torch.sin(batch_spec_phase)), dim=-1)
+# #         outputs_wavseg = torch.istft(
+# #             out,
+# #             n_fft=cfg.fft_len,
+# #             hop_length=cfg.win_inc,
+# #             win_length=cfg.win_len,
+# #             window=torch.hann_window(cfg.win_len).to(DEVICE))
+# #         wavlist.append(outputs_wavseg)
+# #     total_wav = torch.cat(wavlist, dim=1)
+# #     return total_wav
+# #########################################################
+# #                计算初始噪声指标                           #
+# #######################################################
+# import torch
+# # import soundfile as sf
+# # import librosa
+# # import os
+# # import numpy as np
+# # from utils.compute_metrics import compute_metrics
+# #
+# #
+# # def addr2wav(addr):
+# #     wav, fs = sf.read(addr)
+# #     wav = librosa.resample(wav, orig_sr=fs, target_sr=16000)
+# #     return wav
+# #
+# #
+# # directory = 'dataset/DS_10283_2791/noisy_testset_wav'
+# # metrics_total = np.zeros(6)
+# #
+# # for filename in os.listdir(directory):
+# #     # 检查文件扩展名是否为 .wav
+# #     if filename.endswith('.wav'):
+# #         # 构造完整的文件路径
+# #         file_path = os.path.join(directory, filename)
+# #         # 使用librosa加载音频文件
+# #         inputs = addr2wav(file_path)
+# #         targets = addr2wav(file_path.replace("noisy", "clean"))
+# #         metrics = compute_metrics(targets, inputs, 16000, 0)
+# #         metrics = np.array(metrics)
+# #         metrics_total += metrics
+# #
+# # metrics_avg = metrics_total / 824
+# # print('pesq: ', metrics_avg[0], 'csig: ', metrics_avg[1], 'cbak: ', metrics_avg[2],
+# #       'covl: ', metrics_avg[3], 'ssnr: ', metrics_avg[4], 'stoi: ', metrics_avg[5])
+#
+#
 # import numpy as np
-# from utils.compute_metrics import compute_metrics
+# import matplotlib.pyplot as plt
+# import librosa
+# import librosa.display
 #
+# # 生成一个示例信号
+# x, sr = librosa.load('../dataset/DS_10283_2791/clean_test/p232_001.wav')
 #
-# def addr2wav(addr):
-#     wav, fs = sf.read(addr)
-#     wav = librosa.resample(wav, orig_sr=fs, target_sr=16000)
-#     return wav
+# # 计算短时傅里叶变换（STFT）
+# D = np.abs(librosa.stft(x))
 #
+# # 将幅度转换为分贝
+# S_db = librosa.amplitude_to_db(D, ref=np.max)
 #
-# directory = 'dataset/DS_10283_2791/noisy_testset_wav'
-# metrics_total = np.zeros(6)
+# # 创建频谱图
+# plt.figure()
+# librosa.display.specshow(S_db, sr=sr, x_axis='time', y_axis='log', cmap='jet')
 #
-# for filename in os.listdir(directory):
-#     # 检查文件扩展名是否为 .wav
-#     if filename.endswith('.wav'):
-#         # 构造完整的文件路径
-#         file_path = os.path.join(directory, filename)
-#         # 使用librosa加载音频文件
-#         inputs = addr2wav(file_path)
-#         targets = addr2wav(file_path.replace("noisy", "clean"))
-#         metrics = compute_metrics(targets, inputs, 16000, 0)
-#         metrics = np.array(metrics)
-#         metrics_total += metrics
+# # 设置颜色条
+# plt.colorbar(format='%+2.0f dB')
 #
-# metrics_avg = metrics_total / 824
-# print('pesq: ', metrics_avg[0], 'csig: ', metrics_avg[1], 'cbak: ', metrics_avg[2],
-#       'covl: ', metrics_avg[3], 'ssnr: ', metrics_avg[4], 'stoi: ', metrics_avg[5])
-
-
-import numpy as np
-import matplotlib.pyplot as plt
-import librosa
-import librosa.display
-
-# 生成一个示例信号
-x, sr = librosa.load('../dataset/DS_10283_2791/clean_test/p232_001.wav')
-
-# 计算短时傅里叶变换（STFT）
-D = np.abs(librosa.stft(x))
-
-# 将幅度转换为分贝
-S_db = librosa.amplitude_to_db(D, ref=np.max)
-
-# 创建频谱图
-plt.figure()
-librosa.display.specshow(S_db, sr=sr, x_axis='time', y_axis='log', cmap='jet')
-
-# 设置颜色条
-plt.colorbar(format='%+2.0f dB')
-
-# 设置坐标轴标签
-plt.xlabel('Time (s)')
-plt.ylabel('Frequency (Hz)')
-
-# 设置标题
-plt.title('Spectrogram (dB)')
-
-# 显示图像
-plt.show()
+# # 设置坐标轴标签
+# plt.xlabel('Time (s)')
+# plt.ylabel('Frequency (Hz)')
+#
+# # 设置标题
+# plt.title('Spectrogram (dB)')
+#
+# # 显示图像
+# plt.show()

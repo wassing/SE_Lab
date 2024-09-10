@@ -1,9 +1,13 @@
+"""
+cal1是计算第一阶段的幅度耦合带噪相位
+cal2是干净幅度耦合输出的相位（加带噪幅度后）
+cal3是干净幅度耦合带噪（input_phase）声相位
+"""
 import torch
 import config as cfg
 from utils.compute_metrics import compute_metrics
 
-
-def cal_metrics(zero_term, updata_term, input_phase, targets, c):
+def cal_metrics(zero_term, out_term, input_phase, targets, c):
     targets_stft = torch.stft(
         targets,
         n_fft=cfg.fft_len,
@@ -15,7 +19,7 @@ def cal_metrics(zero_term, updata_term, input_phase, targets, c):
     zero_term = zero_term.permute(0, 3, 2, 1)
     batch_spec_mag, batch_spec_phase = torch.norm(zero_term, dim=-1) ** 2.0, \
         torch.atan2(zero_term[..., -1], zero_term[..., 0])
-    out1 = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),
+    out1 = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),   # 第一阶段的幅度耦合带噪相位
                            batch_spec_mag * torch.sin(batch_spec_phase)), dim=-1)
     out1_istft = torch.istft(
         out1,
@@ -31,28 +35,46 @@ def cal_metrics(zero_term, updata_term, input_phase, targets, c):
     metric1 = compute_metrics(targets[0], out1_istft[0], cfg.fs, 0)
 
 # metric2
-    updata_term = updata_term.permute(0, 3, 2, 1)
-    batch_spec_mag, batch_spec_phase = torch.norm(updata_term, dim=-1) ** 2.0, \
-        torch.atan2(updata_term[..., -1], updata_term[..., 0])
-    updata_term = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),
-                           batch_spec_mag * torch.sin(batch_spec_phase)), dim=-1)
-    updata_term = updata_term.permute(0, 3, 2, 1)
+    out_term = out_term.permute(0, 3, 2, 1)     # 第一阶段输出
+    batch_spec_mag, batch_spec_phase = torch.norm(out_term, dim=-1) ** 2.0, \
+        torch.atan2(out_term[..., -1], out_term[..., 0])
+    out_term = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),
+                            batch_spec_mag * torch.sin(batch_spec_phase)), dim=-1)
+    out_term = out_term.permute(0, 3, 2, 1)
     ##
     targets_mag = torch.norm(targets_stft, dim=-1).to('cuda')
-    res = updata_term / c + torch.stack(
-        (targets_mag.permute(0, 2, 1) * torch.cos(input_phase), targets_mag.permute(0, 2, 1) * torch.sin(input_phase)),
+    # 干净幅度耦合updata_term相位
+    cal2 = torch.stack(    # 干净幅度耦合带噪声相位
+        (targets_mag.permute(0, 2, 1) * torch.cos(batch_spec_phase.permute(0, 2, 1)), targets_mag.permute(0, 2, 1) * torch.sin(batch_spec_phase.permute(0, 2, 1))),
         dim=1)
-    res_istft = torch.istft(
-        res.permute(0, 3, 2, 1),
+    # res = updata_term / c + torch.stack(
+    #     (targets_mag.permute(0, 2, 1) * torch.cos(input_phase), targets_mag.permute(0, 2, 1) * torch.sin(input_phase)),
+    #     dim=1)
+    cal2_istft = torch.istft(
+        cal2.permute(0, 3, 2, 1),
         n_fft=cfg.fft_len,
         hop_length=cfg.win_inc,
         win_length=cfg.win_len,
         length=len(targets[0]),
         return_complex=False,
         window=torch.hann_window(cfg.win_len).to('cuda'))
-    res_istft = res_istft.cpu().detach().numpy()
+    cal2_istft = cal2_istft.cpu().detach().numpy()
 
-    metric2 = compute_metrics(targets[0], res_istft[0], cfg.fs, 0)
+    metric2 = compute_metrics(targets[0], cal2_istft[0], cfg.fs, 0)
+
+    cal3 = torch.stack(
+        (targets_mag.permute(0, 2, 1) * torch.cos(input_phase), targets_mag.permute(0, 2, 1) * torch.sin(input_phase)),
+        dim=1)
+    cal3_istft = torch.istft(
+        cal3.permute(0, 3, 2, 1),
+        n_fft=cfg.fft_len,
+        hop_length=cfg.win_inc,
+        win_length=cfg.win_len,
+        length=len(targets[0]),
+        return_complex=False,
+        window=torch.hann_window(cfg.win_len).to('cuda'))
+    cal3_istft = cal3_istft.cpu().detach().numpy()
+    metric3 = compute_metrics(targets[0], cal3_istft[0], cfg.fs, 0)     # 干净幅度加带噪相位
 
     file_name = 'utils/metric1.txt'
     with open(file_name, 'a') as file:
@@ -64,4 +86,10 @@ def cal_metrics(zero_term, updata_term, input_phase, targets, c):
     with open(file_name2, 'a') as file:
         file.write("{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}\n".format(
             metric2[0], metric2[1], metric2[2], metric2[3], metric2[4], metric2[5]
+        ))
+
+    file_name3 = 'utils/metric3.txt'
+    with open(file_name3, 'a') as file:
+        file.write("{:.4f},{:.4f},{:.4f},{:.4f},{:.4f},{:.4f}\n".format(
+            metric3[0], metric3[1], metric3[2], metric3[3], metric3[4], metric3[5]
         ))
