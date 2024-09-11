@@ -23,6 +23,7 @@ def plot_spectrogram(spectrogram, save_location, save_name):
     spectrogram = librosa.amplitude_to_db(spectrogram, ref=np.max)
 
     # 绘制语谱图
+    N = spectrogram.shape[1]
     plt.figure(figsize=(10, 4))
     plt.imshow(spectrogram, aspect='auto', origin='lower', cmap='jet')
     plt.colorbar(format='%+2.0f dB')
@@ -30,6 +31,8 @@ def plot_spectrogram(spectrogram, save_location, save_name):
         plt.clim(-80, 5)
     else:
         plt.clim(-80, 5)
+    plt.yticks((0, 160), (0, 16))
+    plt.xticks((0, N), (0, N/100))
     plt.xlabel('Times(s)')
     plt.ylabel('Fre(kHz)')
     plt.tight_layout()
