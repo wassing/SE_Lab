@@ -2004,9 +2004,7 @@ class TCMList(nn.Module):
     # def forward(self, inputs: Tensor) -> Tensor:
     #     x = inputs
     #     for i in range(len(self.dilations)):
-    #         # res = x
     #         x = self.tcm_list[i](x)
-    #         # x = x + res
     #     return x
 
     def forward(self, inputs: Tensor) -> Tensor:

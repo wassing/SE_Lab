@@ -23,7 +23,7 @@ def enhance_total(audio, batch_num):
     audio = audio * c
     model.eval()
     with torch.no_grad():
-        output = model(audio, batch_num, None, None)
+        output = model(audio, None, None, None)
 
     output = output.permute(0, 3, 2, 1)
     batch_spec_mag, batch_spec_phase = torch.norm(output, dim=-1) ** 2.0, \
@@ -109,13 +109,16 @@ for audio_data, targets in Bar(test_loader):
     # print("pesq is:", pesq, "stoi is:", stoi)
 
     if batch_num == 317:
-        plot_spectrogram((torch.norm(torch.stft(
-            targets_plot,
-            n_fft=cfg.fft_len,
-            hop_length=cfg.win_inc,
-            win_length=cfg.win_len,
-            return_complex=False,
-            window=torch.hann_window(cfg.win_len).to(audio_data.device)), dim=-1)**0.5).squeeze(0), batch_num, "clean_mag")
+        audio_data = audio_data.cpu().detach().numpy()
+        metric317_noisy = compute_metrics(targets[0], audio_data[0], cfg.fs, 0)
+        print(metrics, metric317_noisy)
+        # plot_spectrogram((torch.norm(torch.stft(
+        #     targets_plot,
+        #     n_fft=cfg.fft_len,
+        #     hop_length=cfg.win_inc,
+        #     win_length=cfg.win_len,
+        #     return_complex=False,
+        #     window=torch.hann_window(cfg.win_len).to(audio_data.device)), dim=-1)**0.5).squeeze(0), batch_num, "clean_mag")
 ave_pesq = avg_pesq / batch_num
 ave_stoi = avg_stoi / batch_num
 metrics_avg = metrics_total / batch_num
