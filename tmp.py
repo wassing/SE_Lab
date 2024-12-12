@@ -36,4 +36,4 @@ import torch.nn as nn
 model = TaylorSENet()
 input_data = torch.randn(1, 16000)
 macs, paramms = profile(model, inputs=(input_data,))
-print(macs)
+print(macs, paramms)

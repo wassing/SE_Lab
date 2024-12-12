@@ -54,7 +54,7 @@ class Bottleneck(nn.Module):
         self.dilation = dilation
         self.stride = stride
         self.ema = EMA(inplanes)
-        # self.dp = nn.Dropout(0.1)
+        self.dp = nn.Dropout(0.1)
 
     def forward(self, x):
         residual = x

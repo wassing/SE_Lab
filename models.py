@@ -705,7 +705,7 @@ class TaylorSENet(nn.Module):
                  intra_connect: str = "cat",
                  inter_connect: str = "add",
                  norm_type: str = "cLN",
-                 is_causal: bool = True,
+                 is_causal: bool = False,
                  is_u2: bool = False,
                  is_param_share: bool = False,
                  is_encoder_share: bool = True,

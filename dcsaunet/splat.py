@@ -9,6 +9,7 @@ from torch import nn
 import torch.nn.functional as F
 from torch.nn import Conv2d, Module, Linear, BatchNorm2d
 from torch.nn.modules.utils import _pair
+from utils.ema_attention import EMA
 
 __all__ = ['SplAtConv2d']
 
@@ -49,6 +50,7 @@ class SplAtConv2d(Module):
         self.rsoftmax = rSoftMax(radix, groups)
         self.conv2 = Conv2d(channels, channels, kernel_size, stride, padding, dilation,
                             groups=groups * radix, bias=bias, **kwargs)
+        # self.ema = EMA(channels)
 
     def forward(self, x):
         x = self.conv(x)
@@ -65,12 +67,14 @@ class SplAtConv2d(Module):
 
         splited = (x1, x2)
         gap = sum(splited)
-        gap = F.adaptive_avg_pool2d(gap, (None, 1))
+        gap = F.adaptive_avg_pool2d(gap, (1, 1))
+        # gap = self.ema(gap)
         gap = self.fc1(gap)
         if self.use_bn:
             gap = self.bn1(gap)
         gap = self.relu1(gap)
         atten = self.fc2(gap)
+
         atten = self.rsoftmax(atten).view(batch, -1, 1, 1)
 
         attens = torch.split(atten, rchannel // self.radix, dim=1)

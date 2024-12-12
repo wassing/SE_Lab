@@ -65,7 +65,7 @@ class WaveDataset(Dataset):
         return len(self.noisy_dirs)  # 返回数据集的长度，即带噪语音的数量
 
     def __getitem__(self, idx):
-        if self.mode == 'valid':
+        if self.mode == 'valid' or 'test':
             # print(self.noisy_dirs[idx])
             inputs = addr2wav(self.noisy_dirs[idx])
             targets = addr2wav(self.clean_dirs[idx])

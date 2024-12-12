@@ -73,7 +73,7 @@ sam_sec = fft_len / fs
 frm_samp = fs * (fft_len / fs)
 window = 'hann'
 
-# for DCCRN
+# for DCCRNTrue
 rnn_layers = 2
 rnn_units = 256
 
