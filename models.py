@@ -794,11 +794,11 @@ class TaylorSENet(nn.Module):
                 update_term = self.highorderblock_list[order_id](feature_head, pre_term) + order_id * pre_term
                 pre_term = update_term
                 out_term = out_term + update_term / math.factorial(order_id+1)
-        # if batch_num == 334:
-        plot_spectrogram(batch_mix_mag.squeeze(0), batch_num, 'noisy_mag')
-        plot_spectrogram(zeroorder_mag.permute(0, 2, 1).squeeze(0), batch_num, 'estimate_mag')
-        plot_spectrogram(update_term.permute(0, 3, 2, 1).squeeze(0), batch_num, "Res")
-        plot_spectrogram(out_term.permute(0, 3, 2, 1).squeeze(0), batch_num, "final_mag")
+        if batch_num == 317:
+            plot_spectrogram(batch_mix_mag.squeeze(0), batch_num, 'noisy_mag')
+            plot_spectrogram(zeroorder_mag.permute(0, 2, 1).squeeze(0), batch_num, 'estimate_mag')
+            plot_spectrogram(update_term.permute(0, 3, 2, 1).squeeze(0), batch_num, "Res")
+            plot_spectrogram(out_term.permute(0, 3, 2, 1).squeeze(0), batch_num, "final_mag")
         if targets is not None:
             cal_metrics(zero_term, out_term, inputs_phase, targets, c)
         return out_term
