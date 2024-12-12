@@ -108,10 +108,10 @@ for audio_data, targets in Bar(test_loader):
     r_h.write("pesq is: " + str(pesq) + "stoi is: " + str(stoi) + "\n")
     # print("pesq is:", pesq, "stoi is:", stoi)
 
-    if batch_num == 317:
-        audio_data = audio_data.cpu().detach().numpy()
-        metric317_noisy = compute_metrics(targets[0], audio_data[0], cfg.fs, 0)
-        print(metrics, metric317_noisy)
+    # if batch_num == 317:
+    #     audio_data = audio_data.cpu().detach().numpy()
+    #     metric317_noisy = compute_metrics(targets[0], audio_data[0], cfg.fs, 0)
+    #     print(metrics, metric317_noisy)
         # plot_spectrogram((torch.norm(torch.stft(
         #     targets_plot,
         #     n_fft=cfg.fft_len,
