@@ -1521,8 +1521,6 @@ class HighOrderBlock(nn.Module):
             tcm_list.append(TCMList(kd1, cd1, d_feat, dilations, is_causal, norm_type))
         self.tcms = nn.ModuleList(tcm_list)
         self.real_resi, self.imag_resi = nn.Conv1d(d_feat, fft_num // 2 + 1, 1), nn.Conv1d(d_feat, fft_num // 2 + 1, 1)
-        self.pad = nn.ConstantPad2d((2, 2, 1, 1), value=0.)
-        self.softmax = nn.Softmax(1)
 
     def forward(self, en_x: Tensor, pre_x: Tensor) -> Tensor:  # feature, zero_term
         """
@@ -1532,8 +1530,8 @@ class HighOrderBlock(nn.Module):
         """
         b_size, _, seq_len, freq_num = pre_x.shape
         x1 = pre_x.transpose(-2, -1).contiguous().view(b_size, -1, seq_len)
-        x = torch.cat((en_x, x1), dim=1)
-        x = self.in_conv(x)
+        x = torch.cat((en_x, x1), dim=1)  # 拼接的是特征和零阶输出,没有特征是514=257*2
+        x = self.in_conv(x)  # 改回去得改这里
         for i in range(self.p):
             x = self.tcms[i](x)
         # generate real and imaginary parts
@@ -1794,6 +1792,7 @@ class En_unet_module(nn.Module):
         enco_list, deco_list = [], []
         for _ in range(scale):
             enco_list.append(Conv2dunit(k2, cout, norm_type))
+            # enco_list.append(CBAM(channel=cout))  # 加
         for i in range(scale):
             if i == 0:
                 deco_list.append(Deconv2dunit(k2, cout, "add", norm_type))
@@ -1802,6 +1801,7 @@ class En_unet_module(nn.Module):
         self.enco = nn.ModuleList(enco_list)
         self.deco = nn.ModuleList(deco_list)
         self.skip_connect = Skip_connect(intra_connect)
+
 
     def forward(self, inputs: Tensor) -> Tensor:
         x_resi = self.in_conv(inputs)
@@ -1820,8 +1820,6 @@ class En_unet_module(nn.Module):
         x_resi = x_resi + x
         del x_list
         return x_resi
-
-
 
 class Conv2dunit(nn.Module):
     def __init__(self,
@@ -1982,7 +1980,7 @@ class TCMList(nn.Module):
                                         norm_type=norm_type))
         self.tcm_list = nn.ModuleList(tcm_list)
         self.pad = nn.ConstantPad2d((4, 0, 1, 0), value=0.)
-        # self.softmax = nn.Softmax(1)
+        # self.softmax = nn.Softmax(-2)
         # self.sea = Block(256, 16, 4, act_layer=nn.PReLU)
         # self.sig = nn.Sigmoid()
 
@@ -2005,21 +2003,7 @@ class TCMList(nn.Module):
             x = self.tcm_list[i](x)
             x = x + res
         return x
-
     # def forward(self, inputs: Tensor) -> Tensor:
-    #     for i in range(len(self.dilations)):
-    #         x = inputs
-    #         x = self.sea(x.unsqueeze(dim=2))
-    #         x = x.squeeze(dim=2)
-    #         inputs = self.tcm_list[i](inputs)
-    #         inputs = inputs * self.sig(x)
-    #     return x
-    # def forward(self, inputs: Tensor) -> Tensor:
-    #     # x = inputs
-    #     # x = self.sea(x.unsqueeze(dim=2))
-    #     # x = x.squeeze(dim=2)
-    #     # inputs = inputs * self.sig(x)
-    #
     #     for i in range(len(self.dilations)):
     #         x = inputs
     #         x = self.tcm_list[i](x)
