@@ -729,10 +729,10 @@ class TaylorSENet(nn.Module):
         self.is_u2 = is_u2
         self.is_param_share = is_param_share
         self.is_encoder_share = is_encoder_share
-        # self.zeroorderblock1 = Model(2, True)
-        self.zeroorderblock = ZeroOrderBlock(cin, tuple(k1), tuple(k2), c, kd1, cd1, d_feat, dilations, p, intra_connect,
-                                             inter_connect, norm_type,
-                                             is_causal, is_u2)
+        self.zeroorderblock1 = Model(2, True)
+        # self.zeroorderblock = ZeroOrderBlock(cin, tuple(k1), tuple(k2), c, kd1, cd1, d_feat, dilations, p, intra_connect,
+        #                                      inter_connect, norm_type,
+        #                                      is_causal, is_u2)
         # self.separate_en = Model(2, self.is_encoder_share)
         # if not is_encoder_share:
         #     if is_u2:
@@ -774,7 +774,7 @@ class TaylorSENet(nn.Module):
         if inputs_stft.dim() == 3:
             inputs_stft = inputs_stft.unsqueeze(dim=1)
         inputs_mag, inputs_phase = torch.norm(inputs_stft, dim=1), torch.atan2(inputs_stft[:, -1, ...], inputs_stft[:, 0, ...])
-        zeroorder_gain, feature_head = self.zeroorderblock(inputs_stft)     # 这里输入的维度是3(B,T,F)
+        zeroorder_gain, feature_head = self.zeroorderblock1(inputs_stft)     # 这里输入的维度是3(B,T,F)
         zeroorder_mag = zeroorder_gain * inputs_mag
         zero_term = torch.stack((zeroorder_mag*torch.cos(inputs_phase), zeroorder_mag*torch.sin(inputs_phase)), dim=1)
         # if not self.is_encoder_share:
