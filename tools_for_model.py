@@ -2074,7 +2074,7 @@ class SqueezedTCM(nn.Module):
         x = self.in_conv(inputs)
         x = self.left_conv(x) * self.right_conv(x)
         x = self.out_conv(x)
-        # x = x + resi
+        x = x + resi
         return x
 
 

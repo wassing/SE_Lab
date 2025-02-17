@@ -803,23 +803,9 @@ class TaylorSENet(nn.Module):
             cal_metrics(zero_term, out_term, inputs_phase, targets, c)
         return out_term
 
-    def loss(self, outputs, targets):
+    def loss(self, outputs, targets, choosed_result_out, choosed_result_clean):
         # stft
-        batch_target_stft = torch.stft(
-            targets,
-            n_fft=self.fft_num,
-            hop_length=cfg.win_inc,
-            win_length=cfg.win_len,
-            window=torch.hann_window(cfg.win_len).to(targets.device),
-            return_complex=False)  # (B,F,T,2)
-        # 压缩,转换
-        batch_mix_mag, batch_mix_phase = torch.norm(batch_target_stft, dim=-1) ** 0.5, \
-            torch.atan2(batch_target_stft[..., -1], batch_target_stft[..., 0])
-        batch_target_stft = torch.stack((batch_mix_mag * torch.cos(batch_mix_phase),
-                                      batch_mix_mag * torch.sin(batch_mix_phase)), dim=-1)
-        batch_target_stft = batch_target_stft.permute(0, 3, 2, 1)  # (B,2,T,F)
-
         obj_loss = ComMagEuclideanLoss(l_type='L2', alpha=0.5)
         # print(outputs.shape, batch_target_stft.shape)
-        batch_loss = obj_loss(outputs, batch_target_stft)
+        batch_loss = obj_loss(outputs, targets, choosed_result_out, choosed_result_clean)
         return batch_loss
