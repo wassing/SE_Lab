@@ -278,15 +278,15 @@ def taylor_train(model, optimizer, train_loader, DEVICE):
         choosed_harmonic_out = torch.zeros(8, 161, 201).cuda()
         choosed_harmonic_clean = torch.zeros(8, 161, 201).cuda()
         for i in range(1):
-            choose_out = smooth(position_out.to(torch.float)[:, i, :].unsqueeze(1)).to(torch.long)
-            choose_out = choose_out.permute(0, 2, 1)
-            selected_out = torch.gather(loc, dim=1, index=choose_out)
-            choosed_harmonic_out += selected_out.permute(0, 2, 1)
+            choose_out = smooth(position_out.to(torch.float)[:, i, :]).to(torch.long)
+            # choose_out = choose_out.permute(0, 2, 1)
+            # selected_out = torch.gather(loc, dim=1, index=choose_out)
+            choosed_harmonic_out += loc[torch.arange(8).unsqueeze(1), choose_out].permute(0, 2, 1)
 
-            choose_clean = smooth(position_clean.to(torch.float)[:, i, :].unsqueeze(1)).to(torch.long)
-            choose_clean = choose_clean.permute(0, 2, 1)
-            selected_clean = torch.gather(loc, dim=1, index=choose_clean)
-            choosed_harmonic_clean += selected_clean.permute(0, 2, 1)
+            choose_clean = smooth(position_clean.to(torch.float)[:, i, :]).to(torch.long)
+            # choose_clean = choose_clean.permute(0, 2, 1)    # (8, 201, 1)
+            # selected_clean = torch.gather(loc, dim=1, index=choose_clean)
+            choosed_harmonic_clean += loc[torch.arange(8).unsqueeze(1), choose_clean].permute(0, 2, 1)
         choosed_result_out = (choosed_harmonic_out > 0).to(torch.float)
         choosed_result_clean = (choosed_harmonic_clean > 0).to(torch.float)
         ###########################################################################

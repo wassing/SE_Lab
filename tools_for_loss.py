@@ -323,7 +323,6 @@ class ComMagEuclideanLoss(object):
             loss_magHarmonic = torch.mean(torch.square(label_mag * choosed_result_clean - est_mag * choosed_result_out))
         else:
             raise RuntimeError("only L1 and L2 are supported!")
-        print(0.5 * (self.alpha * loss_comHarmonic + (1 - self.alpha) * loss_magHarmonic))
         return 0.5 * (self.alpha * loss_com + (1 - self.alpha) * loss_mag) + 0.5 * (self.alpha * loss_comHarmonic + (1 - self.alpha) * loss_magHarmonic)
 
 
