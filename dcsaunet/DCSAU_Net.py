@@ -81,8 +81,6 @@ class PFC(nn.Module):
         x += residual
         x = self.pointwise(x)
         return x
-
-
 # inherit nn.module
 class Model(nn.Module):
     def __init__(self, img_channels, is_encoder_share):
@@ -148,8 +146,6 @@ class Model(nn.Module):
         x9_lastconv = self.last_conv_en(x9)
         b_size, c, seq_len, freq_num = x9_lastconv.shape
         x9_t = x9_lastconv.transpose(-2, -1).contiguous()
-        # feature_att = self.sea(x9_t)
-        # feature_head = feature_att.view(b_size, c, freq_num, seq_len)
         x9_t = x9_t.view(b_size, c * freq_num, seq_len)
         feature_head = x9_t
 

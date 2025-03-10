@@ -307,18 +307,23 @@ class ComMagEuclideanLoss(object):
         self.alpha = alpha
         self.l_type = l_type
 
-    def __call__(self, est, label):  # 改,删除frame_list
+    def __call__(self, est, label, choosed_result_out, choosed_result_clean):  # 改,删除frame_list
         est_mag, label_mag = torch.norm(est, dim=1), torch.norm(label, dim=1)
         if self.l_type == "L1" or self.l_type == "l1":
             loss_com = torch.mean(torch.abs(est - label))
             loss_mag = torch.mean(torch.abs(est_mag - label_mag))
+            loss_comHarmonic = None
+            loss_magHarmonic = None
         elif self.l_type == "L2" or self.l_type == "l2":
             # print("est,label::::", est.shape, label.shape)
             loss_com = torch.mean(torch.square(est - label))
             loss_mag = torch.mean(torch.square(est_mag - label_mag))
+            choosed_result_clean, choosed_result_out = choosed_result_clean.permute(0, 2, 1), choosed_result_out.permute(0, 2, 1)
+            loss_comHarmonic = torch.mean(torch.square(label * choosed_result_clean.unsqueeze(1) - est * choosed_result_out.unsqueeze(1)))
+            loss_magHarmonic = torch.mean(torch.square(label_mag * choosed_result_clean - est_mag * choosed_result_out))
         else:
             raise RuntimeError("only L1 and L2 are supported!")
-        return self.alpha * loss_com + (1 - self.alpha) * loss_mag
+        return 0.5 * (self.alpha * loss_com + (1 - self.alpha) * loss_mag) + 0.5 * (self.alpha * loss_comHarmonic + (1 - self.alpha) * loss_magHarmonic)
 
 
 class StagewiseComMagEuclideanLoss(object):

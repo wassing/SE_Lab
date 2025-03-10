@@ -23,7 +23,7 @@ def enhance_total(audio, batch_num):
     audio = audio * c
     model.eval()
     with torch.no_grad():
-        output = model(audio,None, None, None) # inputs=audio, batch_num=batch_num, targets=None, c=None
+        output = model(audio,batch_num, None, None) # inputs=audio, batch_num=batch_num, targets=None, c=None
 
     output = output.permute(0, 3, 2, 1)
     batch_spec_mag, batch_spec_phase = torch.norm(output, dim=-1) ** 2.0, \
@@ -54,10 +54,10 @@ target_length_seconds = 1
 # Set a log file to store progress.
 job_dir = 'models/'
 logs_dir = 'logs/'
-chkpt_model = 'EXPERIMENT_NUMBER_9.3最新结果用52'
+chkpt_model = '谐波损失因果1'
 dir_to_save = job_dir + chkpt_model
 wav_save = 'dataset/DS_10283_2791/enhancedWav/'
-chkpt = str("52")
+chkpt = str("75")
 chkpt_path = job_dir + chkpt_model + '/chkpt_' + chkpt + '.pt'
 checkpoint = torch.load(chkpt_path)
 model.load_state_dict(checkpoint['model'])
@@ -107,10 +107,10 @@ for audio_data, targets in Bar(test_loader):
     avg_stoi = avg_stoi + stoi[0]
     r_h.write("pesq is: " + str(pesq) + "stoi is: " + str(stoi) + "\n")
     # print("pesq is:", pesq, "stoi is:", stoi)
-    # if batch_num == 317:
-    #     audio_data = audio_data.cpu().detach().numpy()
-    #     metric317_noisy = compute_metrics(targets[0], audio_data[0], cfg.fs, 0)
-    #     print(metrics, metric317_noisy)
+    if batch_num == 317:
+        audio_data = audio_data.cpu().detach().numpy()
+        metric317_noisy = compute_metrics(targets[0], audio_data[0], cfg.fs, 0)
+        print(metrics, metric317_noisy)
     #     plot_spectrogram((torch.norm(torch.stft(
     #         targets_plot,
     #         n_fft=cfg.fft_len,

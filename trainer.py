@@ -6,6 +6,9 @@ import torch
 import numpy as np
 from matplotlib import pyplot as plt
 import math
+
+from torch import nn
+
 import tools_for_model as tools
 from tools_for_estimate import cal_pesq, cal_stoi, pesq_mos
 import config as cfg
@@ -247,7 +250,47 @@ def taylor_train(model, optimizer, train_loader, DEVICE):
         targets = targets.float().to(DEVICE)
 
         outputs = model(inputs)  # Taylor
-        loss = model.loss(outputs, targets)
+        ###########################################################################
+        smooth = nn.AvgPool1d(kernel_size=1, stride=1, padding=0)
+        outputs1 = outputs.permute(0, 3, 2, 1)
+        batch_target_stft = torch.stft(
+            targets,
+            n_fft=320,
+            hop_length=cfg.win_inc,
+            win_length=cfg.win_len,
+            window=torch.hann_window(cfg.win_len).to(targets.device),
+            return_complex=False)  # (B,F,T,2)
+        # 压缩,转换
+        batch_mix_mag, batch_mix_phase = torch.norm(batch_target_stft, dim=-1) ** 0.5, \
+            torch.atan2(batch_target_stft[..., -1], batch_target_stft[..., 0])
+        batch_target_stft = torch.stack((batch_mix_mag * torch.cos(batch_mix_phase),
+                                      batch_mix_mag * torch.sin(batch_mix_phase)), dim=-1)
+        batch_target_stft = batch_target_stft.permute(0, 3, 2, 1)  # (B,2,T,F)
+        batch_spec_mag, batch_spec_phase = torch.norm(outputs1, dim=-1), \
+            torch.atan2(outputs1[..., -1], outputs1[..., 0])
+
+        corr = torch.tensor(np.load('harmonic_integrate_matrix.npy'), dtype=torch.float).unsqueeze(0).repeat(8, 1, 1).cuda()
+        loc = torch.tensor(np.load('harmonic_loc.npy'), dtype=torch.float).unsqueeze(0).repeat(8, 1, 1).cuda()
+        harmonic_out = torch.matmul(corr, batch_spec_mag)
+        harmonic_clean = torch.matmul(corr, batch_mix_mag)
+        value_out, position_out = torch.topk(harmonic_out, k=5, dim=1)
+        value_clean, position_clean = torch.topk(harmonic_clean, k=5, dim=1)
+        choosed_harmonic_out = torch.zeros(8, 161, 201).cuda()
+        choosed_harmonic_clean = torch.zeros(8, 161, 201).cuda()
+        for i in range(1):
+            choose_out = smooth(position_out.to(torch.float)[:, i, :]).to(torch.long)
+            # choose_out = choose_out.permute(0, 2, 1)
+            # selected_out = torch.gather(loc, dim=1, index=choose_out)
+            choosed_harmonic_out += loc[torch.arange(8).unsqueeze(1), choose_out].permute(0, 2, 1)
+
+            choose_clean = smooth(position_clean.to(torch.float)[:, i, :]).to(torch.long)
+            # choose_clean = choose_clean.permute(0, 2, 1)    # (8, 201, 1)
+            # selected_clean = torch.gather(loc, dim=1, index=choose_clean)
+            choosed_harmonic_clean += loc[torch.arange(8).unsqueeze(1), choose_clean].permute(0, 2, 1)
+        choosed_result_out = (choosed_harmonic_out > 0).to(torch.float)
+        choosed_result_clean = (choosed_harmonic_clean > 0).to(torch.float)
+        ###########################################################################
+        loss = model.loss(outputs, batch_target_stft, choosed_result_out, choosed_result_clean)
         train_loss += loss
 
         # scale the loss to the mean of the accumulated batch size

@@ -36,16 +36,12 @@ def cal_metrics(zero_term, out_term, input_phase, targets, c):
 
 # metric2
     out_term = out_term.permute(0, 3, 2, 1)     # 第一阶段输出
-    batch_spec_mag, batch_spec_phase = torch.norm(out_term, dim=-1) ** 2.0, \
+    out2_mag, out2_phase = torch.norm(out_term, dim=-1) ** 2.0, \
         torch.atan2(out_term[..., -1], out_term[..., 0])
-    out_term = torch.stack((batch_spec_mag * torch.cos(batch_spec_phase),
-                            batch_spec_mag * torch.sin(batch_spec_phase)), dim=-1)
-    out_term = out_term.permute(0, 3, 2, 1)
-    ##
     targets_mag = torch.norm(targets_stft, dim=-1).to('cuda')
-    # 干净幅度耦合updata_term相位
-    cal2 = torch.stack(    # 干净幅度耦合带噪声相位
-        (targets_mag.permute(0, 2, 1) * torch.cos(batch_spec_phase.permute(0, 2, 1)), targets_mag.permute(0, 2, 1) * torch.sin(batch_spec_phase.permute(0, 2, 1))),
+    # 干净幅度耦合out相位
+    cal2 = torch.stack(
+        (targets_mag.permute(0, 2, 1) * torch.cos(out2_phase.permute(0, 2, 1)), targets_mag.permute(0, 2, 1) * torch.sin(out2_phase.permute(0, 2, 1))),
         dim=1)
     # res = updata_term / c + torch.stack(
     #     (targets_mag.permute(0, 2, 1) * torch.cos(input_phase), targets_mag.permute(0, 2, 1) * torch.sin(input_phase)),

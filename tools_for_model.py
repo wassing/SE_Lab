@@ -1792,7 +1792,7 @@ class En_unet_module(nn.Module):
         enco_list, deco_list = [], []
         for _ in range(scale):
             enco_list.append(Conv2dunit(k2, cout, norm_type))
-            enco_list.append(CBAM(channel=cout))  # 加
+            # enco_list.append(CBAM(channel=cout))  # 加
         for i in range(scale):
             if i == 0:
                 deco_list.append(Deconv2dunit(k2, cout, "add", norm_type))
@@ -1802,29 +1802,15 @@ class En_unet_module(nn.Module):
         self.deco = nn.ModuleList(deco_list)
         self.skip_connect = Skip_connect(intra_connect)
 
+
     def forward(self, inputs: Tensor) -> Tensor:
         x_resi = self.in_conv(inputs)
         x = x_resi
         x_list = []
         for i in range(len(self.enco)):
-            # ########原
-            # x = self.enco[i](x)
-            # x_list.append(x)
+            x = self.enco[i](x)
+            x_list.append(x)
 
-            # #########法2
-            if i % 2 == 0:
-                x = self.enco[i](x)
-            else:
-                x = x + self.enco[i](x)
-                x_list.append(x)
-
-            # if i == 0:            #cbam加在每个decoder中的时候
-            #     x = self.cbam(x)
-            #     x = self.deco[i](x)
-            # else:
-            #     x = self.cbam(x)
-            #     x_con = self.skip_connect(x, self.cbam(x_list[-(i + 1)]))
-            #     x = self.deco[i](x_con)
         for i in range(len(self.deco)):
             if i == 0:
                 x = self.deco[i](x)
@@ -1834,7 +1820,6 @@ class En_unet_module(nn.Module):
         x_resi = x_resi + x
         del x_list
         return x_resi
-
 
 class Conv2dunit(nn.Module):
     def __init__(self,
