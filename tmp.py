@@ -28,12 +28,20 @@
 #        total_params / 1000000.0,
 #        total_params * 4.0 / 1000000.0))
 
-import torch
-from thop import profile
-from models import TaylorSENet
-import torch.nn as nn
+#计算MACs
+# import torch
+# from thop import profile
+# from models import TaylorSENet
+# import torch.nn as nn
+#
+# model = TaylorSENet()
+# input_data = torch.randn(1, 16000)
+# macs, paramms = profile(model, inputs=(input_data,))
+# print(macs, paramms)
 
-model = TaylorSENet()
-input_data = torch.randn(1, 16000)
-macs, paramms = profile(model, inputs=(input_data,))
-print(macs)
+import torch
+import numpy as np
+
+corr_factor = torch.tensor(np.load("./harmonic_integrate_matrix.npy"), dtype=torch.float).unsqueeze(0)
+loc = torch.tensor(np.load("./harmonic_loc.npy"), dtype=torch.float).unsqueeze(0)
+print(corr_factor.shape)

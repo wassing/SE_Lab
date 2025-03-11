@@ -636,7 +636,8 @@ def taylor_validate(model, validation_loader, writer, dir_to_save, epoch, DEVICE
             targets = targets * c
             outputs = model(inputs)
 
-            loss = model.loss(outputs, targets)
+            # loss = model.loss(outputs, targets)
+            loss = 0
 
             # 特征恢复
             outputs = outputs.permute(0, 3, 2, 1)

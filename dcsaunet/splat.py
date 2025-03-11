@@ -67,7 +67,8 @@ class SplAtConv2d(Module):
 
         splited = (x1, x2)
         gap = sum(splited)
-        gap = F.adaptive_avg_pool2d(gap, (None, 1))
+        gap = F.adaptive_avg_pool2d(gap, (1, 1))
+        # gap = self.ema(gap)
         gap = self.fc1(gap)
         if self.use_bn:
             gap = self.bn1(gap)
