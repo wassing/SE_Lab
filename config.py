@@ -20,7 +20,7 @@ vali_dataset_dir = 'dataset/DS_10283_2791/noisy_testset_wav'  # modification
 train_dataset_dir = 'dataset/DS_10283_2791/noisy_trainset_28spk_wav'  # modification
 # train_dataset_dir = 'dataset/DS_10283_2791/111'  # modification
 
-test_noisy_dir = 'dataset/DS_10283_2791/noisy_testset_wav'
+test_noisy_dir = 'dataset/chap5/test10dB/noisy'
 #######################################################################
 #                         possible setting                            #
 #######################################################################

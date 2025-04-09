@@ -10,7 +10,7 @@ import config as cfg
 from torch import Tensor
 from utils.seaAttention import Block
 
-from utils.softPool import soft_pool2d
+from utils.softPool import SoftPool2d
 
 
 ############################################################################
@@ -1980,29 +1980,31 @@ class TCMList(nn.Module):
                                         norm_type=norm_type))
         self.tcm_list = nn.ModuleList(tcm_list)
         self.pad = nn.ConstantPad2d((4, 0, 1, 0), value=0.)
+        # self.softpool = SoftPool2d(kernel_size=(2, 5), stride=(1, 1))
         # self.softmax = nn.Softmax(-2)
         # self.sea = Block(256, 16, 4, act_layer=nn.PReLU)
         # self.sig = nn.Sigmoid()
 
-    # def forward(self, inputs: Tensor) -> Tensor:
-    #     x = inputs
-    #     for i in range(len(self.dilations)):
-    #         x = self.tcm_list[i](x)
-    #     return x
-
     def forward(self, inputs: Tensor) -> Tensor:
         x = inputs
         for i in range(len(self.dilations)):
-            res = x
-            x = x.unsqueeze(dim=2)
-            b, c, f, t = x.shape
-            x = x.view(b, c//4, 4, t)
-            x = soft_pool2d(self.pad(x), (2, 5), (1, 1))
-            x = x.view(b, c, f, t)
-            x = x.squeeze(dim=2)
             x = self.tcm_list[i](x)
-            x = x + res
         return x
+
+    # def forward(self, inputs: Tensor) -> Tensor:
+    #     x = inputs
+    #     for i in range(len(self.dilations)):
+    #         res = x
+    #         x = x.unsqueeze(dim=2)
+    #         b, c, f, t = x.shape
+    #         x = x.view(b, c//4, 4, t)
+    #         x = self.pad(x)
+    #         x = self.softpool(x)
+    #         x = x.view(b, c, f, t)
+    #         x = x.squeeze(dim=2)
+    #         x = self.tcm_list[i](x)
+    #         x = x + res
+    #     return x
     # def forward(self, inputs: Tensor) -> Tensor:
     #     for i in range(len(self.dilations)):
     #         x = inputs
