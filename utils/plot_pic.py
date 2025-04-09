@@ -39,8 +39,8 @@ def plot_spectrogram(spectrogram, save_location, save_name):
     plt.tight_layout()
 
     # 定义保存路径
-    save_path = os.path.join('images', f'image{save_location}', f'{save_name}.tiff')
-    save_path1 = os.path.join('images', f'image{save_location}', f'{save_name}.jpg')
+    save_path = os.path.join('images_损失因果', f'image{save_location}', f'{save_name}.tiff')
+    save_path1 = os.path.join('images_损失因果', f'image{save_location}', f'{save_name}.jpg')
     os.makedirs(os.path.dirname(save_path), exist_ok=True)  # 创建目录，如果不存在的话
     plt.savefig(save_path)
     plt.savefig(save_path1)
